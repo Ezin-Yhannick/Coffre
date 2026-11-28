@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: mfa-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/mfa}
+    username: ${DB_USER:mfa}
+    password: ${DB_PASSWORD:change-me-dev-only}
+  jpa:
+    hibernate:
+      ddl-auto: validate      # le schéma est géré uniquement par Flyway
+    open-in-view: false
+  flyway:
+    enabled: true
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-me-dev-only-at-least-32-characters-long}
+    access-minutes: 15
+    refresh-days: 7
+  otp:
+    length: 6
+    ttl-minutes: 5
+    max-attempts: 5
+    resend-seconds: 60
+  qr:
+    ttl-seconds: 60
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

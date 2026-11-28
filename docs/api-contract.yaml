@@ -1,0 +1,109 @@
+openapi: 3.0.3
+info:
+  title: API MFA mobile
+  version: 0.1.0
+  description: Contrat figé le jour 1 par Yannick et Mélina. Toute modification passe par une pull request.
+servers:
+  - url: http://localhost:8080/api
+paths:
+  /health:
+    get:
+      summary: État du service
+      responses:
+        "200": { description: ok }
+  /auth/register:
+    post:
+      summary: Créer un compte et envoyer l'OTP email
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, firstName, lastName, device]
+              properties:
+                email: { type: string }
+                password: { type: string }
+                firstName: { type: string }
+                lastName: { type: string }
+                device: { $ref: "#/components/schemas/Device" }
+      responses:
+        "201": { description: "Compte créé. Renvoie un stepToken (étape OTP)." }
+  /auth/login:
+    post:
+      summary: Facteur 1 (email + mot de passe)
+      responses:
+        "200": { description: "Renvoie stepToken (étape OTP). 401 identifiants invalides, 423 compte verrouillé." }
+  /auth/otp/verify:
+    post:
+      summary: Facteur 2 (code email). Header Authorization = stepToken OTP.
+      responses:
+        "200": { description: "Renvoie stepToken (étape QR). 400 code faux, 429 trop d'essais." }
+  /auth/otp/resend:
+    post:
+      summary: Renvoyer le code (60 s minimum entre deux envois)
+      responses:
+        "204": { description: renvoyé }
+  /auth/qr/challenge:
+    post:
+      summary: Générer le défi QR (60 s). Header Authorization = stepToken QR.
+      responses:
+        "200": { description: "Renvoie { challengeId, payload, expiresAt }. Le payload est affiché dans le QR." }
+  /auth/qr/approve:
+    post:
+      summary: Approuver ou refuser (appareil de confiance, utilisateur connecté)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payload, approve]
+              properties:
+                payload: { type: string }
+                approve: { type: boolean }
+      responses:
+        "204": { description: décision enregistrée }
+  /auth/refresh:
+    post:
+      summary: Renouveler les jetons
+      responses:
+        "200": { description: "Renvoie { accessToken, refreshToken }" }
+  /auth/logout:
+    post:
+      summary: Révoquer la session
+      responses:
+        "204": { description: ok }
+  /me:
+    get:
+      summary: Profil
+      responses:
+        "200": { description: profil }
+    put:
+      summary: Modifier nom, téléphone, email
+      responses:
+        "200": { description: profil mis à jour }
+  /me/password:
+    put:
+      summary: Changer le mot de passe
+      responses:
+        "204": { description: ok }
+  /me/devices:
+    get:
+      summary: Liste des appareils
+      responses:
+        "200": { description: liste }
+  /me/audit:
+    get:
+      summary: Journal personnel (filtrable)
+      responses:
+        "200": { description: liste }
+components:
+  schemas:
+    Device:
+      type: object
+      properties:
+        brand: { type: string }
+        model: { type: string }
+        osVersion: { type: string }
+x-websocket:
+  /ws/qr:
+    description: "Après /auth/qr/challenge, l'appareil se connecte avec le stepToken QR et reçoit { status: APPROVED|DENIED|EXPIRED, accessToken?, refreshToken? }."

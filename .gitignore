@@ -1,0 +1,8 @@
+.env
+target/
+build/
+.dart_tool/
+.idea/
+*.iml
+.DS_Store
+mobile/android/key.properties
