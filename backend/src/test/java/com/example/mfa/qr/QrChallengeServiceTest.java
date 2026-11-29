@@ -17,6 +17,7 @@ import com.example.mfa.audit.AuditService;
 import com.example.mfa.device.Device;
 import com.example.mfa.device.DeviceNotFoundException;
 import com.example.mfa.device.DeviceService;
+import java.lang.reflect.Method;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -32,6 +33,8 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 @ExtendWith(MockitoExtension.class)
 class QrChallengeServiceTest {
@@ -256,25 +259,40 @@ class QrChallengeServiceTest {
     void consumeApprovedReturnsTrueOnceThenFalse() {
         UUID challengeId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        when(qrChallengeRepository.markUsedIfApproved(challengeId, userId, BASE_TIME)).thenReturn(1, 0);
+        UUID requestingDeviceId = UUID.randomUUID();
+        when(qrChallengeRepository.markUsedIfApproved(challengeId, userId, requestingDeviceId, BASE_TIME))
+                .thenReturn(1, 0);
 
-        assertThat(qrChallengeService.consumeApproved(challengeId, userId)).isTrue();
-        assertThat(qrChallengeService.consumeApproved(challengeId, userId)).isFalse();
-        verify(qrChallengeRepository, times(2)).markUsedIfApproved(challengeId, userId, BASE_TIME);
+        assertThat(qrChallengeService.consumeApproved(challengeId, userId, requestingDeviceId)).isTrue();
+        assertThat(qrChallengeService.consumeApproved(challengeId, userId, requestingDeviceId)).isFalse();
+        verify(qrChallengeRepository, times(2))
+                .markUsedIfApproved(challengeId, userId, requestingDeviceId, BASE_TIME);
     }
 
     @Test
-    void consumeApprovedPassesClockInstantToRepository() {
+    void consumeApprovedPassesRequestingDeviceIdAndClockInstantToRepository() {
         UUID challengeId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
+        UUID requestingDeviceId = UUID.randomUUID();
         Instant currentInstant = BASE_TIME.plusSeconds(25);
         clock.setInstant(currentInstant);
-        when(qrChallengeRepository.markUsedIfApproved(challengeId, userId, currentInstant)).thenReturn(1);
+        when(qrChallengeRepository.markUsedIfApproved(challengeId, userId, requestingDeviceId, currentInstant))
+                .thenReturn(1);
 
-        boolean consumed = qrChallengeService.consumeApproved(challengeId, userId);
+        boolean consumed = qrChallengeService.consumeApproved(challengeId, userId, requestingDeviceId);
 
         assertThat(consumed).isTrue();
-        verify(qrChallengeRepository).markUsedIfApproved(challengeId, userId, currentInstant);
+        verify(qrChallengeRepository).markUsedIfApproved(challengeId, userId, requestingDeviceId, currentInstant);
+    }
+
+    @Test
+    void consumeApprovedRequiresNewTransactionPropagation() throws NoSuchMethodException {
+        Method method = QrChallengeService.class.getMethod(
+                "consumeApproved", UUID.class, UUID.class, UUID.class);
+        Transactional transactional = method.getAnnotation(Transactional.class);
+
+        assertThat(transactional).isNotNull();
+        assertThat(transactional.propagation()).isEqualTo(Propagation.REQUIRES_NEW);
     }
 
     @Test
@@ -284,29 +302,54 @@ class QrChallengeServiceTest {
         CreatedChallenge created = createStoredChallenge(userId, requestingDeviceId);
         when(qrChallengeRepository.findById(created.challenge().getId())).thenReturn(Optional.of(created.challenge()));
 
-        assertThat(qrChallengeService.statusOf(created.challenge().getId(), userId)).isEqualTo(QrStatus.PENDING);
+        assertThat(qrChallengeService.statusOf(created.challenge().getId(), userId, requestingDeviceId))
+                .isEqualTo(QrStatus.PENDING);
 
         clock.setInstant(BASE_TIME.plusSeconds(TTL_SECONDS + 1));
-        assertThat(qrChallengeService.statusOf(created.challenge().getId(), userId)).isEqualTo(QrStatus.EXPIRED);
+        assertThat(qrChallengeService.statusOf(created.challenge().getId(), userId, requestingDeviceId))
+                .isEqualTo(QrStatus.EXPIRED);
     }
 
     @Test
-    void statusOfForMissingOrForeignChallengeThrowsInvalidQrChallengeException() {
+    void statusOfForMissingForeignOrDifferentDeviceChallengeThrowsIdenticalInvalidQrChallengeException() {
         UUID userId = UUID.randomUUID();
         UUID otherUserId = UUID.randomUUID();
-        UUID challengeId = UUID.randomUUID();
+        UUID requestingDeviceId = UUID.randomUUID();
+        UUID otherDeviceId = UUID.randomUUID();
+        UUID missingChallengeId = UUID.randomUUID();
+        UUID foreignChallengeId = UUID.randomUUID();
+        UUID ownChallengeId = UUID.randomUUID();
+
         QrChallenge foreignChallenge = new QrChallenge(
-                challengeId,
+                foreignChallengeId,
                 otherUserId,
-                UUID.randomUUID(),
-                "nonce",
+                requestingDeviceId,
+                "nonce-foreign",
                 QrStatus.PENDING,
                 BASE_TIME.plusSeconds(TTL_SECONDS),
                 BASE_TIME);
-        when(qrChallengeRepository.findById(challengeId)).thenReturn(Optional.of(foreignChallenge));
+        QrChallenge ownChallenge = new QrChallenge(
+                ownChallengeId,
+                userId,
+                requestingDeviceId,
+                "nonce-own",
+                QrStatus.PENDING,
+                BASE_TIME.plusSeconds(TTL_SECONDS),
+                BASE_TIME);
 
-        assertThatThrownBy(() -> qrChallengeService.statusOf(challengeId, userId))
-                .isInstanceOf(InvalidQrChallengeException.class);
+        when(qrChallengeRepository.findById(missingChallengeId)).thenReturn(Optional.empty());
+        when(qrChallengeRepository.findById(foreignChallengeId)).thenReturn(Optional.of(foreignChallenge));
+        when(qrChallengeRepository.findById(ownChallengeId)).thenReturn(Optional.of(ownChallenge));
+
+        String missingMessage = captureInvalidChallengeMessage(
+                () -> qrChallengeService.statusOf(missingChallengeId, userId, requestingDeviceId));
+        String foreignMessage = captureInvalidChallengeMessage(
+                () -> qrChallengeService.statusOf(foreignChallengeId, userId, requestingDeviceId));
+        String differentDeviceMessage = captureInvalidChallengeMessage(
+                () -> qrChallengeService.statusOf(ownChallengeId, userId, otherDeviceId));
+
+        assertThat(foreignMessage).isEqualTo(missingMessage);
+        assertThat(differentDeviceMessage).isEqualTo(missingMessage);
     }
 
     @Test
@@ -339,7 +382,8 @@ class QrChallengeServiceTest {
 
         clock.setInstant(created.challenge().getExpiresAt());
 
-        assertThat(qrChallengeService.statusOf(created.challenge().getId(), userId)).isEqualTo(QrStatus.EXPIRED);
+        assertThat(qrChallengeService.statusOf(created.challenge().getId(), userId, requestingDeviceId))
+                .isEqualTo(QrStatus.EXPIRED);
         assertThatThrownBy(() -> qrChallengeService.approve(
                 userId, approverDeviceId, created.payload(), true, "198.51.100.20"))
                 .isInstanceOf(InvalidQrChallengeException.class);

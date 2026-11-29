@@ -29,10 +29,15 @@ public interface QrChallengeRepository extends JpaRepository<QrChallenge, UUID> 
             SET q.status = com.example.mfa.qr.QrStatus.USED
             WHERE q.id = :id
               AND q.userId = :userId
+              AND q.requestingDeviceId = :requestingDeviceId
               AND q.status = com.example.mfa.qr.QrStatus.APPROVED
               AND q.expiresAt > :now
             """)
-    int markUsedIfApproved(@Param("id") UUID id, @Param("userId") UUID userId, @Param("now") Instant now);
+    int markUsedIfApproved(
+            @Param("id") UUID id,
+            @Param("userId") UUID userId,
+            @Param("requestingDeviceId") UUID requestingDeviceId,
+            @Param("now") Instant now);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""

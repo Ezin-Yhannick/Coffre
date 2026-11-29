@@ -19,6 +19,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -147,19 +148,27 @@ public class QrChallengeService {
         eventPublisher.publishEvent(new QrDecisionEvent(challenge.getId(), challenge.getUserId(), targetStatus));
     }
 
-    @Transactional
-    public boolean consumeApproved(UUID challengeId, UUID userId) {
+    // Runs in a new transaction because AFTER_COMMIT listeners execute outside the committed decision transaction.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public boolean consumeApproved(UUID challengeId, UUID userId, UUID requestingDeviceId) {
         Objects.requireNonNull(challengeId, "challengeId must not be null");
         Objects.requireNonNull(userId, "userId must not be null");
-        return qrChallengeRepository.markUsedIfApproved(challengeId, userId, clock.instant()) == 1;
+        Objects.requireNonNull(requestingDeviceId, "requestingDeviceId must not be null");
+        return qrChallengeRepository.markUsedIfApproved(
+                challengeId,
+                userId,
+                requestingDeviceId,
+                clock.instant()) == 1;
     }
 
     @Transactional(readOnly = true)
-    public QrStatus statusOf(UUID challengeId, UUID userId) {
+    public QrStatus statusOf(UUID challengeId, UUID userId, UUID requestingDeviceId) {
         Objects.requireNonNull(challengeId, "challengeId must not be null");
         Objects.requireNonNull(userId, "userId must not be null");
+        Objects.requireNonNull(requestingDeviceId, "requestingDeviceId must not be null");
         QrChallenge challenge = qrChallengeRepository.findById(challengeId)
-                .filter(found -> userId.equals(found.getUserId()))
+                .filter(found -> userId.equals(found.getUserId())
+                        && requestingDeviceId.equals(found.getRequestingDeviceId()))
                 .orElseThrow(() -> new InvalidQrChallengeException(INVALID_CHALLENGE_MESSAGE));
         if (challenge.getStatus() == QrStatus.PENDING && !challenge.getExpiresAt().isAfter(clock.instant())) {
             return QrStatus.EXPIRED;
