@@ -90,12 +90,79 @@ paths:
     get:
       summary: Liste des appareils
       responses:
-        "200": { description: liste }
+        "200":
+          description: Liste des appareils de l'utilisateur connecté
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DeviceResponse" }
+        "401": { description: Non authentifié }
+  /me/devices/{id}:
+    delete:
+      summary: Retirer un appareil de l'utilisateur connecté (y compris l'appareil courant)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204": { description: Appareil retiré }
+        "401": { description: Non authentifié }
+        "404": { description: Appareil inconnu ou appartenant à un autre utilisateur }
   /me/audit:
     get:
-      summary: Journal personnel (filtrable)
+      summary: Journal personnel (filtrable, trié du plus récent au plus ancien)
+      parameters:
+        - name: event
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/AuditEvent" }
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, default: 0, minimum: 0 }
+        - name: size
+          in: query
+          required: false
+          schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
       responses:
-        "200": { description: liste }
+        "200":
+          description: Page du journal d'audit personnel
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuditPageResponse" }
+        "400": { description: Paramètre invalide (ex. event inconnu) }
+        "401": { description: Non authentifié }
+  /admin/audit:
+    get:
+      summary: Journal d'audit global (rôle ADMIN requis, trié du plus récent au plus ancien)
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: event
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/AuditEvent" }
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, default: 0, minimum: 0 }
+        - name: size
+          in: query
+          required: false
+          schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: Page du journal d'audit global
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminAuditPageResponse" }
+        "400": { description: Paramètre invalide }
+        "401": { description: Non authentifié }
+        "403": { description: Rôle ADMIN requis }
 components:
   schemas:
     Device:
@@ -104,6 +171,76 @@ components:
         brand: { type: string }
         model: { type: string }
         osVersion: { type: string }
+    DeviceResponse:
+      type: object
+      required: [id, trusted, current]
+      properties:
+        id: { type: string, format: uuid }
+        brand: { type: string, nullable: true }
+        model: { type: string, nullable: true }
+        osVersion: { type: string, nullable: true }
+        lastIp: { type: string, nullable: true }
+        trusted: { type: boolean }
+        current: { type: boolean }
+        lastSeenAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+    AuditEvent:
+      type: string
+      enum:
+        - LOGIN_OK
+        - LOGIN_FAIL
+        - OTP_OK
+        - OTP_FAIL
+        - QR_CREATED
+        - QR_APPROVED
+        - QR_DENIED
+        - DEVICE_ADDED
+        - DEVICE_REMOVED
+        - DEVICE_TRUSTED
+        - PASSWORD_CHANGED
+    AuditEntryResponse:
+      type: object
+      required: [id, event, createdAt]
+      properties:
+        id: { type: integer, format: int64 }
+        event: { $ref: "#/components/schemas/AuditEvent" }
+        deviceId: { type: string, format: uuid, nullable: true }
+        ip: { type: string, nullable: true }
+        details: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    AdminAuditEntryResponse:
+      type: object
+      required: [id, event, createdAt]
+      properties:
+        id: { type: integer, format: int64 }
+        userId: { type: string, format: uuid, nullable: true }
+        event: { $ref: "#/components/schemas/AuditEvent" }
+        deviceId: { type: string, format: uuid, nullable: true }
+        ip: { type: string, nullable: true }
+        details: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    AuditPageResponse:
+      type: object
+      required: [items, page, size, totalElements, totalPages]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AuditEntryResponse" }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    AdminAuditPageResponse:
+      type: object
+      required: [items, page, size, totalElements, totalPages]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AdminAuditEntryResponse" }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
 x-websocket:
   /ws/qr:
-    description: "Après /auth/qr/challenge, l'appareil se connecte avec le stepToken QR et reçoit { status: APPROVED|DENIED|EXPIRED, accessToken?, refreshToken? }."
+    description: "Connexion WebSocket avec l'en-tête Authorization (jeton d'étape QR) et le paramètre de requête challengeId=<uuid> (identifiant renvoyé par POST /auth/qr/challenge). Le serveur envoie un seul message JSON puis ferme la connexion. Statuts possibles : APPROVED (avec accessToken et refreshToken), DENIED, EXPIRED, ERROR. Le champ payload renvoyé par POST /auth/qr/challenge est une chaîne opaque que le client affiche telle quelle en QR, et que l'appareil de confiance renvoie telle quelle dans le corps de POST /auth/qr/approve."

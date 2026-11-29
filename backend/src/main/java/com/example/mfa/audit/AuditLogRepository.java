@@ -7,6 +7,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
 
+    Page<AuditLog> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+    Page<AuditLog> findByEventOrderByCreatedAtDesc(AuditEvent event, Pageable pageable);
+
     Page<AuditLog> findByUserIdOrderByCreatedAtDesc(UUID userId, Pageable pageable);
 
     Page<AuditLog> findByUserIdAndEventOrderByCreatedAtDesc(UUID userId, AuditEvent event, Pageable pageable);
