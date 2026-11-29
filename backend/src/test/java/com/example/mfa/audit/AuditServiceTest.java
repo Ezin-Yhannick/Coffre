@@ -72,4 +72,67 @@ class AuditServiceTest {
         assertThat(result).isSameAs(expected);
         verify(auditLogRepository).findForUser(userId, AuditEvent.OTP_FAIL, pageable);
     }
+
+    @Test
+    void listAllWithoutFiltersCallsFindAllByOrderByCreatedAtDesc() {
+        Pageable pageable = PageRequest.of(0, 20);
+        AuditLog entry = new AuditLog(UUID.randomUUID(), null, AuditEvent.LOGIN_OK, "192.0.2.1", null);
+        Page<AuditLog> expected = new PageImpl<>(List.of(entry), pageable, 1);
+
+        when(auditLogRepository.findAllByOrderByCreatedAtDesc(pageable)).thenReturn(expected);
+
+        Page<AuditLog> result = auditService.listAll(null, null, pageable);
+
+        assertThat(result).isSameAs(expected);
+        verify(auditLogRepository).findAllByOrderByCreatedAtDesc(pageable);
+        org.mockito.Mockito.verifyNoMoreInteractions(auditLogRepository);
+    }
+
+    @Test
+    void listAllWithUserIdOnlyCallsFindByUserIdOrderByCreatedAtDesc() {
+        UUID userId = UUID.randomUUID();
+        Pageable pageable = PageRequest.of(0, 20);
+        AuditLog entry = new AuditLog(userId, null, AuditEvent.LOGIN_OK, "192.0.2.1", null);
+        Page<AuditLog> expected = new PageImpl<>(List.of(entry), pageable, 1);
+
+        when(auditLogRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable)).thenReturn(expected);
+
+        Page<AuditLog> result = auditService.listAll(userId, null, pageable);
+
+        assertThat(result).isSameAs(expected);
+        verify(auditLogRepository).findByUserIdOrderByCreatedAtDesc(userId, pageable);
+        org.mockito.Mockito.verifyNoMoreInteractions(auditLogRepository);
+    }
+
+    @Test
+    void listAllWithEventOnlyCallsFindByEventOrderByCreatedAtDesc() {
+        Pageable pageable = PageRequest.of(0, 20);
+        AuditLog entry = new AuditLog(UUID.randomUUID(), null, AuditEvent.QR_DENIED, "192.0.2.1", null);
+        Page<AuditLog> expected = new PageImpl<>(List.of(entry), pageable, 1);
+
+        when(auditLogRepository.findByEventOrderByCreatedAtDesc(AuditEvent.QR_DENIED, pageable)).thenReturn(expected);
+
+        Page<AuditLog> result = auditService.listAll(null, AuditEvent.QR_DENIED, pageable);
+
+        assertThat(result).isSameAs(expected);
+        verify(auditLogRepository).findByEventOrderByCreatedAtDesc(AuditEvent.QR_DENIED, pageable);
+        org.mockito.Mockito.verifyNoMoreInteractions(auditLogRepository);
+    }
+
+    @Test
+    void listAllWithUserIdAndEventCallsFindByUserIdAndEventOrderByCreatedAtDesc() {
+        UUID userId = UUID.randomUUID();
+        Pageable pageable = PageRequest.of(0, 20);
+        AuditLog entry = new AuditLog(userId, null, AuditEvent.DEVICE_TRUSTED, "192.0.2.1", null);
+        Page<AuditLog> expected = new PageImpl<>(List.of(entry), pageable, 1);
+
+        when(auditLogRepository.findByUserIdAndEventOrderByCreatedAtDesc(userId, AuditEvent.DEVICE_TRUSTED, pageable))
+                .thenReturn(expected);
+
+        Page<AuditLog> result = auditService.listAll(userId, AuditEvent.DEVICE_TRUSTED, pageable);
+
+        assertThat(result).isSameAs(expected);
+        verify(auditLogRepository).findByUserIdAndEventOrderByCreatedAtDesc(userId, AuditEvent.DEVICE_TRUSTED, pageable);
+        org.mockito.Mockito.verifyNoMoreInteractions(auditLogRepository);
+    }
 }

@@ -29,4 +29,19 @@ public class AuditService {
         Objects.requireNonNull(pageable, "pageable must not be null");
         return auditLogRepository.findForUser(userId, event, pageable);
     }
+
+    @Transactional(readOnly = true)
+    public Page<AuditLog> listAll(UUID userId, AuditEvent event, Pageable pageable) {
+        Objects.requireNonNull(pageable, "pageable must not be null");
+        if (userId != null && event != null) {
+            return auditLogRepository.findByUserIdAndEventOrderByCreatedAtDesc(userId, event, pageable);
+        }
+        if (userId != null) {
+            return auditLogRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable);
+        }
+        if (event != null) {
+            return auditLogRepository.findByEventOrderByCreatedAtDesc(event, pageable);
+        }
+        return auditLogRepository.findAllByOrderByCreatedAtDesc(pageable);
+    }
 }
