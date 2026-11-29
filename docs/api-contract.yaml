@@ -62,6 +62,31 @@ paths:
                 approve: { type: boolean }
       responses:
         "204": { description: décision enregistrée }
+  /auth/backup-code/verify:
+    post:
+      summary: Consommer un code de secours (en-tête Authorization = jeton d'étape QR)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string }
+      responses:
+        "200":
+          description: Code valide ; renvoie { accessToken, refreshToken } (Cache-Control no-store)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accessToken, refreshToken]
+                properties:
+                  accessToken: { type: string }
+                  refreshToken: { type: string }
+        "401": { description: Code invalide ou déjà utilisé, ou jeton d'étape manquant/invalide }
+        "429": { description: Trop d'essais }
   /auth/refresh:
     post:
       summary: Renouveler les jetons
@@ -134,6 +159,37 @@ paths:
               schema: { $ref: "#/components/schemas/AuditPageResponse" }
         "400": { description: Paramètre invalide (ex. event inconnu) }
         "401": { description: Non authentifié }
+  /me/backup-codes:
+    get:
+      summary: Nombre de codes de secours restants non utilisés
+      responses:
+        "200":
+          description: Nombre de codes restants
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [remaining]
+                properties:
+                  remaining: { type: integer, format: int64 }
+        "401": { description: Non authentifié }
+  /me/backup-codes/regenerate:
+    post:
+      summary: Régénérer 10 nouveaux codes de secours (invalide les anciens codes)
+      responses:
+        "200":
+          description: Liste des nouveaux codes en clair montrée une seule fois (Cache-Control no-store)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [codes]
+                properties:
+                  codes:
+                    type: array
+                    items: { type: string }
+        "401": { description: Non authentifié }
+        "403": { description: Appareil non de confiance }
   /admin/audit:
     get:
       summary: Journal d'audit global (rôle ADMIN requis, trié du plus récent au plus ancien)
@@ -198,6 +254,9 @@ components:
         - DEVICE_REMOVED
         - DEVICE_TRUSTED
         - PASSWORD_CHANGED
+        - BACKUP_CODES_GENERATED
+        - BACKUP_CODE_USED
+        - BACKUP_CODE_FAILED
     AuditEntryResponse:
       type: object
       required: [id, event, createdAt]
