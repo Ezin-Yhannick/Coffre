@@ -14,6 +14,7 @@ spring:
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
+    from: ${MAIL_FROM:no-reply@coffre.local}
 
 app:
   jwt:
