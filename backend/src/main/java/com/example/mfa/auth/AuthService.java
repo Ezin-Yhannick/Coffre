@@ -5,7 +5,10 @@ import com.example.mfa.user.User;
 import com.example.mfa.user.UserRepository;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 import java.util.regex.Pattern;
+
+import com.example.mfa.user.UserStatus;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -79,6 +82,33 @@ public class AuthService {
         users.save(user);
         otp.sendCode(user);
         return new StepResponse(jwt.issueStepToken(user.getId(), Step.OTP), Step.OTP);
+    }
+
+    /** Facteur 2 : vérifie le code email. Si c'est bon, donne le jeton de l'étape QR. */
+    @Transactional(noRollbackFor = ApiException.class)
+    public StepResponse verifyOtp(UUID userId,String code){
+        otp.verify(userId,code);
+        User user = loadUser(userId);
+        if (user.isLocked()){
+            throw new ApiException(HttpStatus.LOCKED, "ACCOUNT_LOCKED",
+                    "Compte temporairement verrouillé. Réessayez plus tard.");
+        }
+        if (user.getStatus() == UserStatus.PENDING){
+            user.setStatus(UserStatus.ACTIVE);
+            users.save(user);
+        }
+        return new StepResponse(jwt.issueStepToken(user.getId(), Step.QR), Step.QR);
+    }
+
+    /** Renvoie un nouveau code (au plus un toutes les 60 secondes). */
+    @Transactional
+    public void resendOtp(UUID userId) {
+        otp.sendCode(loadUser(userId));
+    }
+
+    private User loadUser(UUID userId) {
+        return users.findById(userId).orElseThrow(() ->
+                new ApiException(HttpStatus.UNAUTHORIZED, "TOKEN_INVALID", "Session invalide. Recommencez la connexion."));
     }
 
     private ApiException invalidCredentials() {
