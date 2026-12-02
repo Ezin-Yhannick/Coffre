@@ -11,9 +11,11 @@ import java.util.UUID;
 public class AuthController {
 
     private final AuthService auth;
+    private final SessionService sessions;
 
-    public AuthController(AuthService auth) {
+    public AuthController(AuthService auth, SessionService sessions) {
         this.auth = auth;
+        this.sessions = sessions;
     }
 
     @PostMapping("/register")
@@ -38,5 +40,17 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resendOtp(@RequestAttribute(StepTokenFilter.USER_ID_ATTRIBUTE) UUID userId){
         auth.resendOtp(userId);
+    }
+
+    /** Renouvelle la session : l'ancien jeton de rafraîchissement est remplacé par un nouveau. */
+    @PostMapping("/refresh")
+    public SessionTokens refresh(@Valid @RequestBody RefreshRequest req) {
+        return sessions.refresh(req.refreshToken());
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@Valid @RequestBody RefreshRequest req){
+        sessions.logout(req.refreshToken());
     }
 }
