@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mfa_app/core/config/app_config.dart';
 import 'package:mfa_app/core/theme/app_theme.dart';
 import 'package:mfa_app/widgets/primary_button.dart';
 import 'package:mfa_app/widgets/bottom_nav.dart';
@@ -40,7 +41,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _error = null;
     });
     try {
-      final profile = await ProfileMockRepository().getProfile();
+      final repository = AppConfig.useMock
+          ? ProfileMockRepository()
+          : ProfileApiRepository();
+      final profile = await repository.getProfile();
       if (!mounted) return;
       setState(() {
         _profile = profile;

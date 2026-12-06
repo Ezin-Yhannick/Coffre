@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:mfa_app/core/config/app_config.dart';
 import 'package:mfa_app/core/theme/app_theme.dart';
 import 'package:mfa_app/widgets/primary_button.dart';
 import 'package:mfa_app/widgets/bottom_nav.dart';
 import 'home_repository.dart';
 import 'home_user_model.dart';
 import '../journal/audit_entry_model.dart';
-
-const bool _useMock = true;
 
 String _dateFr(DateTime d) {
   const jours = [
@@ -39,7 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = _useMock ? HomeMockRepository() : HomeApiRepository();
+    _repository = AppConfig.useMock ? HomeMockRepository() : HomeApiRepository();
     _load();
   }
 

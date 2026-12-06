@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:mfa_app/core/config/app_config.dart';
 import 'package:mfa_app/core/theme/app_theme.dart';
 import 'package:mfa_app/widgets/primary_button.dart';
 import 'package:mfa_app/widgets/bottom_nav.dart';
 import 'device_model.dart';
-
-const bool _useMock = true;
 
 typedef OnAddTrustedDevice = void Function();
 
@@ -26,7 +25,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = _useMock ? DeviceMockRepository() : DeviceApiRepository();
+    _repository = AppConfig.useMock ? DeviceMockRepository() : DeviceApiRepository();
     _load();
   }
 

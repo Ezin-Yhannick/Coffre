@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:mfa_app/core/config/app_config.dart';
 import 'package:mfa_app/core/theme/app_theme.dart';
 import 'package:mfa_app/widgets/primary_button.dart';
 import 'package:mfa_app/widgets/bottom_nav.dart';
 import 'audit_entry_model.dart';
-
-const bool _useMock = true;
 
 class JournalScreen extends StatefulWidget {
   const JournalScreen({super.key});
@@ -25,7 +24,7 @@ class _JournalScreenState extends State<JournalScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = _useMock ? JournalMockRepository() : JournalApiRepository();
+    _repository = AppConfig.useMock ? JournalMockRepository() : JournalApiRepository();
     _load();
   }
 

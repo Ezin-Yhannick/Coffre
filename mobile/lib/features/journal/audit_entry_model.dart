@@ -1,3 +1,5 @@
+import 'package:mfa_app/core/api/coffre_api_client.dart';
+
 enum AuditType { connexion, echec, appareil, motDePasse }
 
 class AuditEntry {
@@ -29,6 +31,90 @@ class AuditEntry {
       date: DateTime.parse(json['date'] as String),
       ville: json['ville'] as String? ?? '',
     );
+  }
+
+  /// Crée un AuditEntry depuis la réponse JSON du contrat API (AuditEntryResponse).
+  /// Le contrat utilise : id (int64), event (enum), deviceId, ip, details, createdAt.
+  /// Pas de label ni de ville : ils sont dérivés.
+  factory AuditEntry.fromApiEntry(Map<String, dynamic> json) {
+    final event = json['event'] as String? ?? 'LOGIN_OK';
+    return AuditEntry(
+      id: json['id']?.toString() ?? '',
+      type: _parseEvent(event),
+      label: _labelForEvent(event),
+      device: json['deviceId'] != null ? 'Appareil ${json['deviceId']}' : 'Inconnu',
+      ipMasked: _maskIp(json['ip'] as String?),
+      date: DateTime.parse(json['createdAt'] as String),
+      ville: '',
+    );
+  }
+
+  static AuditType _parseEvent(String event) {
+    switch (event) {
+      case 'LOGIN_OK':
+      case 'OTP_OK':
+      case 'BACKUP_CODE_USED':
+        return AuditType.connexion;
+      case 'LOGIN_FAIL':
+      case 'OTP_FAIL':
+      case 'QR_DENIED':
+      case 'BACKUP_CODE_FAILED':
+        return AuditType.echec;
+      case 'QR_CREATED':
+      case 'QR_APPROVED':
+      case 'DEVICE_ADDED':
+      case 'DEVICE_REMOVED':
+      case 'DEVICE_TRUSTED':
+        return AuditType.appareil;
+      case 'PASSWORD_CHANGED':
+        return AuditType.motDePasse;
+      default:
+        return AuditType.connexion;
+    }
+  }
+
+  static String _labelForEvent(String event) {
+    switch (event) {
+      case 'LOGIN_OK':
+        return 'Connexion réussie';
+      case 'LOGIN_FAIL':
+        return 'Échec d\'authentification';
+      case 'OTP_OK':
+        return 'Code OTP validé';
+      case 'OTP_FAIL':
+        return 'Code OTP invalide';
+      case 'QR_CREATED':
+        return 'Défi QR généré';
+      case 'QR_APPROVED':
+        return 'QR approuvé';
+      case 'QR_DENIED':
+        return 'QR refusé';
+      case 'DEVICE_ADDED':
+        return 'Nouvel appareil ajouté';
+      case 'DEVICE_REMOVED':
+        return 'Appareil retiré';
+      case 'DEVICE_TRUSTED':
+        return 'Appareil marqué de confiance';
+      case 'PASSWORD_CHANGED':
+        return 'Mot de passe modifié';
+      case 'BACKUP_CODES_GENERATED':
+        return 'Codes de secours régénérés';
+      case 'BACKUP_CODE_USED':
+        return 'Code de secours utilisé';
+      case 'BACKUP_CODE_FAILED':
+        return 'Code de secours invalide';
+      default:
+        return 'Activité';
+    }
+  }
+
+  static String _maskIp(String? ip) {
+    if (ip == null || ip.isEmpty) return '•••.•••.•••.•••';
+    final parts = ip.split('.');
+    if (parts.length == 4) {
+      return '${parts[0]}.•••.•••.${parts[3]}';
+    }
+    return '•••.•••.•••.•••';
   }
 
   static AuditType _parseType(String value) {
@@ -156,10 +242,21 @@ class JournalMockRepository implements JournalRepository {
 }
 
 class JournalApiRepository implements JournalRepository {
-  // Contrat : GET /me/audit?page=&limit=
-  // À brancher par Mélina sur api_client.dart / docs/api-contract.yaml.
+  final CoffreApiClient api;
+
+  JournalApiRepository({CoffreApiClient? api}) : api = api ?? CoffreApiClient();
+
+  // Contrat : GET /me/audit?event=&page=&size=
+  // page API démarre à 0, size max 100.
   @override
   Future<List<AuditEntry>> getAudit({int page = 1, int limit = 10}) async {
-    throw UnimplementedError('GET /me/audit — à implémenter par Mélina');
+    final apiPage = (page - 1).clamp(0, 1000);
+    final apiSize = limit.clamp(1, 100);
+    final data = await api.get(
+      '/me/audit',
+      query: {'page': apiPage, 'size': apiSize},
+    );
+    final items = (data?['items'] as List?) ?? const [];
+    return items.map((item) => AuditEntry.fromApiEntry(item as Map<String, dynamic>)).toList();
   }
 }

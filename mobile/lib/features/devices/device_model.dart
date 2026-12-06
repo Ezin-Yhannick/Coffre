@@ -1,3 +1,5 @@
+import 'package:mfa_app/core/api/coffre_api_client.dart';
+
 class DeviceItem {
   final String id;
   final String brand;
@@ -19,6 +21,24 @@ class DeviceItem {
     required this.ville,
   });
 
+  /// Crée un DeviceItem depuis la réponse JSON du contrat API (DeviceResponse).
+  /// Le contrat utilise : lastIp, lastSeenAt (pas ip_masked / last_access / ville).
+  factory DeviceItem.fromApiDevice(Map<String, dynamic> json) {
+    return DeviceItem(
+      id: json['id'] as String? ?? '',
+      brand: json['brand'] as String? ?? '',
+      model: json['model'] as String? ?? '',
+      ipMasked: _maskIp(json['lastIp'] as String?),
+      trusted: json['trusted'] as bool? ?? false,
+      current: json['current'] as bool? ?? false,
+      lastAccess: json['lastSeenAt'] != null
+          ? _relativeDate(DateTime.parse(json['lastSeenAt'] as String))
+          : 'à l\'instant',
+      ville: '',
+    );
+  }
+
+  /// Compatibilité avec l'ancien format mock (ip_masked, last_access, ville).
   factory DeviceItem.fromJson(Map<String, dynamic> json) => DeviceItem(
         id: json['id'] as String,
         brand: json['brand'] as String,
@@ -29,6 +49,24 @@ class DeviceItem {
         lastAccess: json['last_access'] as String,
         ville: json['ville'] as String? ?? '',
       );
+
+  static String _maskIp(String? ip) {
+    if (ip == null || ip.isEmpty) return '•••.•••.•••.•••';
+    final parts = ip.split('.');
+    if (parts.length == 4) {
+      return '${parts[0]}.•••.•••.${parts[3]}';
+    }
+    return '•••.•••.•••.•••';
+  }
+
+  static String _relativeDate(DateTime date) {
+    final now = DateTime.now();
+    final diff = now.difference(date);
+    if (diff.inDays >= 1) return 'il y a ${diff.inDays}j';
+    if (diff.inHours >= 1) return 'il y a ${diff.inHours}h';
+    if (diff.inMinutes >= 1) return 'il y a ${diff.inMinutes}min';
+    return 'à l\'instant';
+  }
 }
 
 abstract class DeviceRepository {
@@ -92,15 +130,19 @@ class DeviceMockRepository implements DeviceRepository {
 }
 
 class DeviceApiRepository implements DeviceRepository {
-  // Contrat : GET /me/devices, DELETE /me/devices/{id}
-  // À brancher par Mélina sur api_client.dart / docs/api-contract.yaml.
+  final CoffreApiClient api;
+
+  DeviceApiRepository({CoffreApiClient? api}) : api = api ?? CoffreApiClient();
+
   @override
   Future<List<DeviceItem>> getDevices() async {
-    throw UnimplementedError('GET /me/devices — à implémenter par Mélina');
+    final data = await api.get('/me/devices');
+    final items = (data?['items'] as List?) ?? const [];
+    return items.map((item) => DeviceItem.fromApiDevice(item as Map<String, dynamic>)).toList();
   }
 
   @override
   Future<void> removeDevice(String id) async {
-    throw UnimplementedError('DELETE /me/devices/{id} — à implémenter par Mélina');
+    await api.delete('/me/devices/$id');
   }
 }
