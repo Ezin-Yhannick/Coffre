@@ -16,6 +16,11 @@ class AppTextField extends StatefulWidget {
     this.enabled = true,
     this.keyboardType,
     this.onChanged,
+    this.validator,
+    this.autovalidateMode = AutovalidateMode.disabled,
+    this.enableSuggestions,
+    this.autocorrect,
+    this.enableInteractiveSelection,
   });
 
   final String? label;
@@ -27,6 +32,11 @@ class AppTextField extends StatefulWidget {
   final bool enabled;
   final TextInputType? keyboardType;
   final ValueChanged<String>? onChanged;
+  final String? Function(String?)? validator;
+  final AutovalidateMode autovalidateMode;
+  final bool? enableSuggestions;
+  final bool? autocorrect;
+  final bool? enableInteractiveSelection;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -34,6 +44,7 @@ class AppTextField extends StatefulWidget {
 
 class _AppTextFieldState extends State<AppTextField> {
   bool _obscure = false;
+  String? _validationError;
 
   @override
   void initState() {
@@ -41,9 +52,17 @@ class _AppTextFieldState extends State<AppTextField> {
     _obscure = widget.obscureText;
   }
 
+  String? _runValidator(String? value) {
+    if (widget.validator != null) {
+      return widget.validator!(value);
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final error = widget.errorText ?? _validationError;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,12 +83,21 @@ class _AppTextFieldState extends State<AppTextField> {
           obscureText: _obscure,
           enabled: widget.enabled,
           keyboardType: widget.keyboardType,
-          onChanged: widget.onChanged,
+          onChanged: (value) {
+            setState(() => _validationError = _runValidator(value));
+            widget.onChanged?.call(value);
+          },
+          onSubmitted: (value) {
+            setState(() => _validationError = _runValidator(value));
+          },
+          enableSuggestions: widget.enableSuggestions ?? true,
+          autocorrect: widget.autocorrect ?? true,
+          enableInteractiveSelection: widget.enableInteractiveSelection ?? true,
           style: TextStyle(color: colors.text),
           decoration: InputDecoration(
             hintText: widget.hint,
             hintStyle: TextStyle(color: colors.muted),
-            errorText: widget.errorText,
+            errorText: error,
             errorStyle: TextStyle(color: colors.danger, fontSize: 12),
             filled: true,
             fillColor: widget.enabled ? colors.surface2 : colors.surface,
