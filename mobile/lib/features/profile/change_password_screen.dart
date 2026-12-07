@@ -51,11 +51,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       return;
     }
     if (!PasswordStrength.estValide(nouveau)) {
-      setState(() => _error = 'Le nouveau mot de passe ne respecte pas toutes les règles');
+      setState(() =>
+          _error = 'Le nouveau mot de passe ne respecte pas toutes les règles');
       return;
     }
     if (nouveau != confirmation) {
-      setState(() => _error = 'Les nouveaux mots de passe ne correspondent pas');
+      setState(
+          () => _error = 'Les nouveaux mots de passe ne correspondent pas');
       return;
     }
 
@@ -70,7 +72,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _success = 'Mot de passe modifié. Un code OTP vous sera demandé par email.';
+        _success =
+            'Mot de passe modifié. Un code OTP vous sera demandé par email.';
       });
       _viderChamps();
     } catch (e) {
@@ -102,7 +105,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     final colors = context.colors;
     final nouveau = _nouveauCtrl.text;
     final force = nouveau.isEmpty ? '-' : PasswordStrength.force(nouveau);
-    final manquantes = nouveau.isEmpty ? <String>[] : PasswordStrength.reglesManquantes(nouveau);
+    final manquantes = nouveau.isEmpty
+        ? <String>[]
+        : PasswordStrength.reglesManquantes(nouveau);
 
     return Scaffold(
       backgroundColor: colors.bg,
@@ -162,7 +167,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           const SizedBox(height: 16),
           CheckboxListTile(
             title: const Text('Déconnecter mes autres appareils'),
-            subtitle: const Text('Recommandé après un changement de mot de passe'),
+            subtitle:
+                const Text('Recommandé après un changement de mot de passe'),
             value: _deconnecterAutres,
             onChanged: (v) => setState(() => _deconnecterAutres = v ?? true),
             activeColor: colors.primary,

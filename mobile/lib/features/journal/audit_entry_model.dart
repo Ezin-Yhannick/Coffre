@@ -42,7 +42,8 @@ class AuditEntry {
       id: json['id']?.toString() ?? '',
       type: _parseEvent(event),
       label: _labelForEvent(event),
-      device: json['deviceId'] != null ? 'Appareil ${json['deviceId']}' : 'Inconnu',
+      device:
+          json['deviceId'] != null ? 'Appareil ${json['deviceId']}' : 'Inconnu',
       ipMasked: _maskIp(json['ip'] as String?),
       date: DateTime.parse(json['createdAt'] as String),
       ville: '',
@@ -257,6 +258,8 @@ class JournalApiRepository implements JournalRepository {
       query: {'page': apiPage, 'size': apiSize},
     );
     final items = (data?['items'] as List?) ?? const [];
-    return items.map((item) => AuditEntry.fromApiEntry(item as Map<String, dynamic>)).toList();
+    return items
+        .map((item) => AuditEntry.fromApiEntry(item as Map<String, dynamic>))
+        .toList();
   }
 }

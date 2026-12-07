@@ -4,9 +4,9 @@ import 'package:mfa_app/core/theme/app_theme.dart';
 import 'package:mfa_app/features/profile/profile_screen.dart';
 
 Widget wrap(Widget child, ThemeData theme) => MaterialApp(
-  theme: theme,
-  home: child,
-);
+      theme: theme,
+      home: child,
+    );
 
 void main() {
   group('ProfileScreen', () {
@@ -64,7 +64,8 @@ void main() {
       );
       await tester.tap(find.text('Se déconnecter').first);
       await tester.pump();
-      expect(find.text('Voulez-vous vraiment vous déconnecter ?'), findsOneWidget);
+      expect(
+          find.text('Voulez-vous vraiment vous déconnecter ?'), findsOneWidget);
     });
   });
 }

@@ -6,9 +6,9 @@ import 'package:mfa_app/widgets/primary_button.dart';
 void main() {
   group('PrimaryButton', () {
     Widget wrap(Widget child, ThemeData theme) => MaterialApp(
-      theme: theme,
-      home: Scaffold(body: child),
-    );
+          theme: theme,
+          home: Scaffold(body: child),
+        );
 
     testWidgets('se rend en clair sans erreur', (tester) async {
       await tester.pumpWidget(wrap(
@@ -28,7 +28,8 @@ void main() {
 
     testWidgets('état loading affiche un spinner', (tester) async {
       await tester.pumpWidget(wrap(
-        const PrimaryButton(label: 'Chargement', onPressed: null, loading: true),
+        const PrimaryButton(
+            label: 'Chargement', onPressed: null, loading: true),
         AppTheme.light(),
       ));
       expect(find.byType(CircularProgressIndicator), findsOneWidget);

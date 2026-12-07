@@ -94,15 +94,18 @@ class CoffreApiClient {
       case 502:
       case 503:
       case 504:
-        throw ApiError(response.statusCode, 'Erreur serveur, réessayez plus tard');
+        throw ApiError(
+            response.statusCode, 'Erreur serveur, réessayez plus tard');
       default:
         final decoded = await _decodeBody(response);
-        final msg = decoded?['message'] ?? 'Erreur inattendue (${response.statusCode})';
+        final msg =
+            decoded?['message'] ?? 'Erreur inattendue (${response.statusCode})';
         throw ApiError(response.statusCode, msg);
     }
   }
 
-  Future<Map<String, dynamic>?> get(String path, {Map<String, dynamic>? query}) =>
+  Future<Map<String, dynamic>?> get(String path,
+          {Map<String, dynamic>? query}) =>
       request(method: 'GET', path: path, query: query);
 
   Future<Map<String, dynamic>?> post(String path, {Object? body}) =>

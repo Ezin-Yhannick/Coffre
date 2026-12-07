@@ -168,7 +168,9 @@ class HomeApiRepository implements HomeRepository {
     int alertes = 0;
     for (final item in auditItems) {
       final event = item['event'] as String?;
-      if (event == 'LOGIN_FAIL' || event == 'OTP_FAIL' || event == 'QR_DENIED') {
+      if (event == 'LOGIN_FAIL' ||
+          event == 'OTP_FAIL' ||
+          event == 'QR_DENIED') {
         alertes++;
       }
     }
@@ -191,7 +193,9 @@ class HomeApiRepository implements HomeRepository {
         id: item['id']?.toString() ?? '',
         type: _auditEventToType(item['event'] as String? ?? 'LOGIN_OK'),
         label: _labelForEvent(item['event'] as String? ?? 'LOGIN_OK'),
-        device: item['deviceId'] != null ? 'Appareil ${item['deviceId']}' : 'Inconnu',
+        device: item['deviceId'] != null
+            ? 'Appareil ${item['deviceId']}'
+            : 'Inconnu',
         ipMasked: _maskIp(item['ip'] as String?),
         date: DateTime.parse(item['createdAt'] as String),
         ville: '',

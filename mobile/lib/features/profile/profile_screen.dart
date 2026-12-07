@@ -41,9 +41,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _error = null;
     });
     try {
-      final repository = AppConfig.useMock
-          ? ProfileMockRepository()
-          : ProfileApiRepository();
+      final repository =
+          AppConfig.useMock ? ProfileMockRepository() : ProfileApiRepository();
       final profile = await repository.getProfile();
       if (!mounted) return;
       setState(() {
@@ -237,7 +236,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 child: Text(
-                  _profile?.emailVerifie == true ? 'Compte vérifié' : 'Non vérifié',
+                  _profile?.emailVerifie == true
+                      ? 'Compte vérifié'
+                      : 'Non vérifié',
                   style: TextStyle(
                     color: _profile?.emailVerifie == true
                         ? colors.success
@@ -292,7 +293,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         style: TextStyle(color: colors.text),
       ),
       subtitle: Text(
-        _biometricSupported ? 'Utilisez votre empreinte ou votre visage' : 'Non supporté',
+        _biometricSupported
+            ? 'Utilisez votre empreinte ou votre visage'
+            : 'Non supporté',
         style: TextStyle(color: colors.muted, fontSize: 12),
       ),
       value: _biometric,
@@ -346,7 +349,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return ListTile(
       leading: Icon(icon, color: colors.primary),
       title: Text(titre, style: TextStyle(color: colors.text)),
-      subtitle: Text(sousTitre, style: TextStyle(color: colors.muted, fontSize: 12)),
+      subtitle:
+          Text(sousTitre, style: TextStyle(color: colors.muted, fontSize: 12)),
       trailing: const Icon(Icons.chevron_right, color: Colors.grey),
       onTap: onTap,
     );

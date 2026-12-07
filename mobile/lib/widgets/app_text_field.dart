@@ -101,7 +101,9 @@ class _AppTextFieldState extends State<AppTextField> {
             errorStyle: TextStyle(color: colors.danger, fontSize: 12),
             filled: true,
             fillColor: widget.enabled ? colors.surface2 : colors.surface,
-            prefixIcon: widget.icon != null ? Icon(widget.icon, color: colors.muted) : null,
+            prefixIcon: widget.icon != null
+                ? Icon(widget.icon, color: colors.muted)
+                : null,
             suffixIcon: widget.icon != null && widget.obscureText
                 ? IconButton(
                     icon: Icon(
@@ -131,7 +133,8 @@ class _AppTextFieldState extends State<AppTextField> {
               borderRadius: BorderRadius.circular(16),
               borderSide: BorderSide(color: colors.danger, width: 2),
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           ),
         ),
       ],

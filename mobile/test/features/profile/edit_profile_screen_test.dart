@@ -17,9 +17,9 @@ class FakeProfileRepository extends ProfileRepository {
 }
 
 Widget wrap(Widget child, ThemeData theme) => MaterialApp(
-  theme: theme,
-  home: child,
-);
+      theme: theme,
+      home: child,
+    );
 
 final _profile = Profile(
   id: 'u_1',
@@ -35,7 +35,8 @@ void main() {
   group('EditProfileScreen', () {
     testWidgets('se rend en clair sans erreur', (tester) async {
       await tester.pumpWidget(wrap(
-        EditProfileScreen(initialProfile: _profile, repository: FakeProfileRepository()),
+        EditProfileScreen(
+            initialProfile: _profile, repository: FakeProfileRepository()),
         AppTheme.light(),
       ));
       await tester.pumpAndSettle();
@@ -44,7 +45,8 @@ void main() {
 
     testWidgets('se rend en sombre sans erreur', (tester) async {
       await tester.pumpWidget(wrap(
-        EditProfileScreen(initialProfile: _profile, repository: FakeProfileRepository()),
+        EditProfileScreen(
+            initialProfile: _profile, repository: FakeProfileRepository()),
         AppTheme.dark(),
       ));
       await tester.pumpAndSettle();
@@ -53,7 +55,8 @@ void main() {
 
     testWidgets('affiche les champs de formulaire', (tester) async {
       await tester.pumpWidget(wrap(
-        EditProfileScreen(initialProfile: _profile, repository: FakeProfileRepository()),
+        EditProfileScreen(
+            initialProfile: _profile, repository: FakeProfileRepository()),
         AppTheme.light(),
       ));
       await tester.pumpAndSettle();
@@ -65,7 +68,8 @@ void main() {
 
     testWidgets('affiche le bouton enregistrer et annuler', (tester) async {
       await tester.pumpWidget(wrap(
-        EditProfileScreen(initialProfile: _profile, repository: FakeProfileRepository()),
+        EditProfileScreen(
+            initialProfile: _profile, repository: FakeProfileRepository()),
         AppTheme.light(),
       ));
       await tester.pumpAndSettle();

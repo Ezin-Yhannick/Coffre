@@ -4,9 +4,9 @@ import 'package:mfa_app/core/theme/app_theme.dart';
 import 'package:mfa_app/widgets/bottom_nav.dart';
 
 Widget wrap(Widget child, ThemeData theme) => MaterialApp(
-  theme: theme,
-  home: Scaffold(body: child),
-);
+      theme: theme,
+      home: Scaffold(body: child),
+    );
 
 void main() {
   group('BottomNav', () {

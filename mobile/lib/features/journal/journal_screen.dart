@@ -24,7 +24,8 @@ class _JournalScreenState extends State<JournalScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = AppConfig.useMock ? JournalMockRepository() : JournalApiRepository();
+    _repository =
+        AppConfig.useMock ? JournalMockRepository() : JournalApiRepository();
     _load();
   }
 
@@ -131,7 +132,8 @@ class _JournalScreenState extends State<JournalScreen> {
                     child: Center(
                       child: PrimaryButton(
                         label: 'Charger plus',
-                        onPressed: _hasMore ? () => _load(refresh: false) : null,
+                        onPressed:
+                            _hasMore ? () => _load(refresh: false) : null,
                         variant: PrimaryButtonVariant.outlined,
                       ),
                     ),
@@ -179,7 +181,8 @@ class _JournalScreenState extends State<JournalScreen> {
               side: BorderSide(
                 color: active ? colors.primary : colors.border,
               ),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20)),
             ),
           );
         },

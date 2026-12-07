@@ -180,5 +180,6 @@ class AppTheme {
 
 /// Extension pour lire les jetons depuis n'importe quel BuildContext.
 extension AppColorsContext on BuildContext {
-  AppColors get colors => Theme.of(this).extension<AppColors>()!;
+  AppColors get colors =>
+      Theme.of(this).extension<AppColors>() ?? AppColors.light();
 }

@@ -32,9 +32,9 @@ final _profile = Profile(
 );
 
 Widget wrap(Widget child, ThemeData theme) => MaterialApp(
-  theme: theme,
-  home: child,
-);
+      theme: theme,
+      home: child,
+    );
 
 void main() {
   group('Intégration écrans 7-12 (mode Mock)', () {

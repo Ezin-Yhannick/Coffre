@@ -43,30 +43,29 @@ void main() {
       }
     }
 
-    testWidgets(
-        'GitHub applique la couleur du thème (variante claire/sombre)',
+    testWidgets('GitHub applique la couleur du thème (variante claire/sombre)',
         (tester) async {
       await tester.pumpWidget(wrap(
         ProviderLogo(provider: AuthProvider.github, size: 24),
         dark: false,
       ));
       await tester.pumpAndSettle();
-      expect(find.byWidgetPredicate(
-        (w) =>
-            w is CircleAvatar &&
-            (w.child as Text?)?.data == 'G',
-      ), findsOneWidget);
+      expect(
+          find.byWidgetPredicate(
+            (w) => w is CircleAvatar && (w.child as Text?)?.data == 'G',
+          ),
+          findsOneWidget);
 
       await tester.pumpWidget(wrap(
         ProviderLogo(provider: AuthProvider.github, size: 24),
         dark: true,
       ));
       await tester.pumpAndSettle();
-      expect(find.byWidgetPredicate(
-        (w) =>
-            w is CircleAvatar &&
-            (w.child as Text?)?.data == 'G',
-      ), findsOneWidget);
+      expect(
+          find.byWidgetPredicate(
+            (w) => w is CircleAvatar && (w.child as Text?)?.data == 'G',
+          ),
+          findsOneWidget);
     });
   });
 }

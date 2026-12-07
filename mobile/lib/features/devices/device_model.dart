@@ -138,7 +138,9 @@ class DeviceApiRepository implements DeviceRepository {
   Future<List<DeviceItem>> getDevices() async {
     final data = await api.get('/me/devices');
     final items = (data?['items'] as List?) ?? const [];
-    return items.map((item) => DeviceItem.fromApiDevice(item as Map<String, dynamic>)).toList();
+    return items
+        .map((item) => DeviceItem.fromApiDevice(item as Map<String, dynamic>))
+        .toList();
   }
 
   @override

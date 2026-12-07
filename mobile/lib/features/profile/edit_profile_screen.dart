@@ -40,7 +40,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _prenomCtrl = TextEditingController(text: widget.initialProfile.prenom);
     _nomCtrl = TextEditingController(text: widget.initialProfile.nom);
     _emailCtrl = TextEditingController(text: widget.initialProfile.email);
-    _telCtrl = TextEditingController(text: widget.initialProfile.telephone ?? '');
+    _telCtrl =
+        TextEditingController(text: widget.initialProfile.telephone ?? '');
     _emailOriginal = widget.initialProfile.email;
   }
 
@@ -79,8 +80,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return null;
   }
 
-  bool get _emailModifie =>
-      _emailCtrl.text.trim() != _emailOriginal!.trim();
+  bool get _emailModifie => _emailCtrl.text.trim() != _emailOriginal!.trim();
 
   Future<void> _enregistrer() async {
     if (!_formKey.currentState!.validate()) return;
@@ -100,7 +100,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         nom: _nomCtrl.text.trim(),
         email: _emailCtrl.text.trim(),
         telephone: _telCtrl.text.trim().isEmpty ? null : _telCtrl.text.trim(),
-        emailVerifie: _emailModifie ? false : widget.initialProfile.emailVerifie,
+        emailVerifie:
+            _emailModifie ? false : widget.initialProfile.emailVerifie,
         avatarInitials: widget.initialProfile.avatarInitials,
       ));
       if (!mounted) return;
@@ -158,10 +159,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         keyboardType: TextInputType.number,
         decoration: const InputDecoration(
           counterText: '',
-          border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+          border: OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(16))),
         ),
         onChanged: (v) {
-          setState(() => _codeValide = v.length == 1 && int.tryParse(v) != null);
+          setState(
+              () => _codeValide = v.length == 1 && int.tryParse(v) != null);
         },
       ),
     );

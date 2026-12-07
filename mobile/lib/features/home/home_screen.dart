@@ -9,11 +9,27 @@ import '../journal/audit_entry_model.dart';
 
 String _dateFr(DateTime d) {
   const jours = [
-    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'
+    'lundi',
+    'mardi',
+    'mercredi',
+    'jeudi',
+    'vendredi',
+    'samedi',
+    'dimanche'
   ];
   const mois = [
-    'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-    'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'
+    'janvier',
+    'février',
+    'mars',
+    'avril',
+    'mai',
+    'juin',
+    'juillet',
+    'août',
+    'septembre',
+    'octobre',
+    'novembre',
+    'décembre'
   ];
   final j = jours[d.weekday - 1];
   return '${j[0].toUpperCase()}${j.substring(1)} ${d.day} ${mois[d.month - 1]} ${d.year}';
@@ -38,7 +54,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = AppConfig.useMock ? HomeMockRepository() : HomeApiRepository();
+    _repository =
+        AppConfig.useMock ? HomeMockRepository() : HomeApiRepository();
     _load();
   }
 
@@ -164,8 +181,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-        ],
-      );
+      ],
+    );
   }
 
   Widget _carteAppareil(AppColors colors) {
@@ -247,8 +264,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   fontWeight: FontWeight.bold,
                 )),
             const SizedBox(height: 4),
-            Text(label,
-                style: TextStyle(color: colors.muted, fontSize: 12)),
+            Text(label, style: TextStyle(color: colors.muted, fontSize: 12)),
           ],
         ),
       ),

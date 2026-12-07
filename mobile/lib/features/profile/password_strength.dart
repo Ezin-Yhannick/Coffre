@@ -1,7 +1,15 @@
 class PasswordStrength {
   static const _communs = {
-    'password', '123456', '123456789', 'qwerty', 'azerty',
-    'motdepasse', 'admin', 'welcome', 'monmotdepasse', '12345678',
+    'password',
+    '123456',
+    '123456789',
+    'qwerty',
+    'azerty',
+    'motdepasse',
+    'admin',
+    'welcome',
+    'monmotdepasse',
+    '12345678',
   };
 
   static String force(String mdp) {
@@ -34,7 +42,8 @@ class PasswordStrength {
     if (!RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(mdp)) {
       manquantes.add('symbole');
     }
-    if (_communs.contains(mdp.toLowerCase())) manquantes.add('mot de passe trop courant');
+    if (_communs.contains(mdp.toLowerCase()))
+      manquantes.add('mot de passe trop courant');
     return manquantes;
   }
 

@@ -17,9 +17,9 @@ class FakeProfileRepository extends ProfileRepository {
 }
 
 Widget wrap(Widget child, ThemeData theme) => MaterialApp(
-  theme: theme,
-  home: child,
-);
+      theme: theme,
+      home: child,
+    );
 
 void main() {
   group('ChangePasswordScreen', () {

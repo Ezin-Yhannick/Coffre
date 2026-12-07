@@ -6,13 +6,14 @@ import 'package:mfa_app/widgets/app_text_field.dart';
 void main() {
   group('AppTextField', () {
     Widget wrap(Widget child, ThemeData theme) => MaterialApp(
-      theme: theme,
-      home: Scaffold(body: child),
-    );
+          theme: theme,
+          home: Scaffold(body: child),
+        );
 
     testWidgets('se rend en clair sans erreur', (tester) async {
       await tester.pumpWidget(wrap(
-        const AppTextField(label: 'Email', hint: 'exemple@mail.fr', icon: Icons.email),
+        const AppTextField(
+            label: 'Email', hint: 'exemple@mail.fr', icon: Icons.email),
         AppTheme.light(),
       ));
       expect(find.text('Email'), findsOneWidget);
@@ -20,7 +21,8 @@ void main() {
 
     testWidgets('se rend en sombre sans erreur', (tester) async {
       await tester.pumpWidget(wrap(
-        const AppTextField(label: 'Email', hint: 'exemple@mail.fr', icon: Icons.email),
+        const AppTextField(
+            label: 'Email', hint: 'exemple@mail.fr', icon: Icons.email),
         AppTheme.dark(),
       ));
       expect(find.text('Email'), findsOneWidget);
@@ -36,7 +38,8 @@ void main() {
 
     testWidgets('bascule afficher/masquer sans erreur', (tester) async {
       await tester.pumpWidget(wrap(
-        const AppTextField(label: 'Mot de passe', obscureText: true, icon: Icons.lock),
+        const AppTextField(
+            label: 'Mot de passe', obscureText: true, icon: Icons.lock),
         AppTheme.light(),
       ));
       expect(find.byIcon(Icons.visibility_off), findsOneWidget);

@@ -25,7 +25,8 @@ class _DevicesScreenState extends State<DevicesScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = AppConfig.useMock ? DeviceMockRepository() : DeviceApiRepository();
+    _repository =
+        AppConfig.useMock ? DeviceMockRepository() : DeviceApiRepository();
     _load();
   }
 
@@ -52,7 +53,8 @@ class _DevicesScreenState extends State<DevicesScreen> {
 
   Future<void> _remove(DeviceItem d) async {
     if (d.current) {
-      _showAlerte(context, 'Impossible', 'Vous ne pouvez pas retirer l\'appareil courant.');
+      _showAlerte(context, 'Impossible',
+          'Vous ne pouvez pas retirer l\'appareil courant.');
       return;
     }
     final confirmed = await _confirmerRetrait(d);
@@ -77,7 +79,9 @@ class _DevicesScreenState extends State<DevicesScreen> {
     return await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: Text(trusted ? 'Retrait d\'un appareil de confiance' : 'Retirer cet appareil ?'),
+            title: Text(trusted
+                ? 'Retrait d\'un appareil de confiance'
+                : 'Retirer cet appareil ?'),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -214,7 +218,8 @@ class _DevicesScreenState extends State<DevicesScreen> {
                         Icon(Icons.wifi, size: 14, color: colors.muted),
                         const SizedBox(width: 4),
                         Text(d.ipMasked,
-                            style: TextStyle(color: colors.muted, fontSize: 13)),
+                            style:
+                                TextStyle(color: colors.muted, fontSize: 13)),
                       ],
                     ),
                   ],
@@ -222,7 +227,8 @@ class _DevicesScreenState extends State<DevicesScreen> {
               ),
               if (d.current)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: colors.primary.withOpacity(0.15),
                     borderRadius: BorderRadius.circular(8),
@@ -237,7 +243,8 @@ class _DevicesScreenState extends State<DevicesScreen> {
                 ),
               if (d.trusted && !d.current)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: colors.success.withOpacity(0.15),
                     borderRadius: BorderRadius.circular(8),
@@ -256,7 +263,8 @@ class _DevicesScreenState extends State<DevicesScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(d.lastAccess, style: TextStyle(color: colors.muted, fontSize: 13)),
+              Text(d.lastAccess,
+                  style: TextStyle(color: colors.muted, fontSize: 13)),
               PrimaryButton(
                 label: 'Retirer',
                 onPressed: d.current ? null : () => _remove(d),
