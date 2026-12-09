@@ -36,5 +36,5 @@ public class UserController {
     /** L'identité vient du jeton d'accès vérifié par Spring Security, jamais de la requête. */
     private static UUID userId(Jwt jwt) {
         return UUID.fromString(jwt.getSubject());
-    }
+    } 
 }
