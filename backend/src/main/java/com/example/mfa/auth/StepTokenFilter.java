@@ -23,7 +23,7 @@ public class StepTokenFilter extends OncePerRequestFilter {
         this.jwt = jwt;
     }
 
-    private Step requiredStep(String path) {
+    public static Step requiredStep(String path) {
         if (path.startsWith("/api/auth/otp/")) {
             return Step.OTP;
         }
