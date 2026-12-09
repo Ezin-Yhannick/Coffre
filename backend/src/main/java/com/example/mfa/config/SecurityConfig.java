@@ -29,6 +29,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 public class SecurityConfig {
@@ -36,10 +37,11 @@ public class SecurityConfig {
     private static final DefaultBearerTokenResolver DEFAULT_RESOLVER = new DefaultBearerTokenResolver();
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, StepTokenFilter stepTokenFilter) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, StepTokenFilter stepTokenFilter, RateLimitFilter rateLimitFilter) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)           // API stateless, pas de cookies de session
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(stepTokenFilter, BearerTokenAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/health", "/actuator/health").permitAll()

@@ -28,6 +28,9 @@ app:
     resend-seconds: 60
   qr:
     ttl-seconds: 60
+  rate-limit:
+    max-requests: 10
+    window-seconds: 60
 
 management:
   endpoints:
