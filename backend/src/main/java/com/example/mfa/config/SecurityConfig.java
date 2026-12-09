@@ -44,7 +44,7 @@ public class SecurityConfig {
                 .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(stepTokenFilter, BearerTokenAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/health", "/actuator/health").permitAll()
+                        .requestMatchers("/api/health", "/actuator/health", "/error").permitAll()
                         .requestMatchers("/api/auth/qr/approve").authenticated() // appareil de confiance déjà connecté
                         .requestMatchers("/api/auth/**").permitAll()             // les étapes sont gardées par StepTokenFilter
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

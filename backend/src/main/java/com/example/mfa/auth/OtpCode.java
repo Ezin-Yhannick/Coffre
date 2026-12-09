@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "otp_code")
+@Table(name = "otp_codes")
 public class OtpCode {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

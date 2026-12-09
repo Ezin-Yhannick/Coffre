@@ -5,6 +5,7 @@ import com.example.mfa.user.User;
 import com.example.mfa.user.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
@@ -17,7 +18,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
 
-
+@Service
 public class SessionService {
 
     private final SecureRandom random = new SecureRandom();
