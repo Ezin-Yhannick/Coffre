@@ -16,6 +16,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class StepTokenFilter extends OncePerRequestFilter {
 
     public static final String USER_ID_ATTRIBUTE = "stepUserId";
+    public static final String DEVICE_ID_ATTRIBUTE = "stepDeviceId";
 
     private final JwtService jwt;
 
@@ -27,7 +28,10 @@ public class StepTokenFilter extends OncePerRequestFilter {
         if (path.startsWith("/api/auth/otp/")) {
             return Step.OTP;
         }
-        if (path.startsWith("/api/auth/qr/challenge") || path.startsWith("/api/auth/qr/status")) {
+        if (path.startsWith("/api/auth/qr/challenge")
+                || path.startsWith("/api/auth/qr/status")
+                || path.startsWith("/ws/qr")
+                || path.startsWith("/api/auth/backup-code/")) {
             return Step.QR;
         }
         return null; // route non concernée par ce filtre
@@ -64,6 +68,10 @@ public class StepTokenFilter extends OncePerRequestFilter {
         }
 
         request.setAttribute(USER_ID_ATTRIBUTE, UUID.fromString(claims.getSubject()));
+        UUID deviceId = JwtService.deviceIdOf(claims);
+        if (deviceId != null) {
+            request.setAttribute(DEVICE_ID_ATTRIBUTE, deviceId);
+        }
         chain.doFilter(request, response);
     }
 

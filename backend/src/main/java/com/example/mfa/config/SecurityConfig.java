@@ -48,6 +48,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/qr/approve").authenticated() // appareil de confiance déjà connecté
                         .requestMatchers("/api/auth/**").permitAll()             // les étapes sont gardées par StepTokenFilter
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/ws/qr").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .bearerTokenResolver(this::resolveBearerToken)

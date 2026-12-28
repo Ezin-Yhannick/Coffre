@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.mfa.common.GlobalExceptionHandler;
 import com.example.mfa.device.Device;
 import com.example.mfa.device.DeviceService;
 import com.example.mfa.qr.CallerIdentity;
@@ -52,7 +53,9 @@ class BackupCodeControllerTest {
     void setUp() {
         BackupCodeController controller = new BackupCodeController(
                 callerIdentityResolver, backupCodeService, tokenIssuer, deviceService);
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
     }
 
     @Test
@@ -260,6 +263,37 @@ class BackupCodeControllerTest {
 
         verify(callerIdentityResolver, never()).resolveStepToken(any());
         verifyNoInteractions(deviceService, backupCodeService);
+    }
+
+    @Test
+    void verifyInvalidCodeReturnsJsonCode() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID deviceId = UUID.randomUUID();
+        when(callerIdentityResolver.resolveStepToken(any())).thenReturn(new CallerIdentity(userId, deviceId));
+        when(deviceService.listForUser(userId)).thenReturn(List.of(ownedDevice(userId, deviceId)));
+        when(backupCodeService.consume(userId, deviceId, "WRONG-CODE-0000", "192.0.2.10")).thenReturn(false);
+
+        mockMvc.perform(post("/api/auth/backup-code/verify")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"WRONG-CODE-0000\"}")
+                .with(request -> {
+                    request.setRemoteAddr("192.0.2.10");
+                    return request;
+                }))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_BACKUP_CODE"));
+    }
+
+    @Test
+    void regenerateFromUntrustedDeviceReturnsJsonCode() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID deviceId = UUID.randomUUID();
+        when(callerIdentityResolver.resolveAccessToken(any())).thenReturn(new CallerIdentity(userId, deviceId));
+        when(deviceService.isTrusted(userId, deviceId)).thenReturn(false);
+
+        mockMvc.perform(post("/api/me/backup-codes/regenerate"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("UNTRUSTED_DEVICE"));
     }
 
     private static Device ownedDevice(UUID userId, UUID deviceId) {

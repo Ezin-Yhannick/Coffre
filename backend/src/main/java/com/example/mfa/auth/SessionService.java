@@ -39,7 +39,15 @@ public class SessionService {
     /** Ouvre une session : un jeton d'accès court et un jeton de rafraîchissement stocké haché. */
     @Transactional
     public SessionTokens create(User user){
-        return new SessionTokens(jwt.issueAccessToken(user.getId(), user.getRole()), newRefreshToken(user.getId()));
+        return create(user, null);
+    }
+
+    /** Ouvre une session liée à un appareil : un jeton d'accès court et un jeton de rafraîchissement stocké haché. */
+    @Transactional
+    public SessionTokens create(User user, UUID deviceId){
+        return new SessionTokens(
+                jwt.issueAccessToken(user.getId(), deviceId, user.getRole()),
+                newRefreshToken(user.getId(), deviceId));
     }
 
     @Transactional(noRollbackFor = ApiException.class)
@@ -64,7 +72,7 @@ public class SessionService {
 
         stored.revoke();
         tokens.save(stored);
-        return create(user);
+        return create(user, stored.getDeviceId());
     }
 
     /** Ferme la session de ce jeton. Sans effet (et sans erreur) si le jeton est inconnu. */
@@ -83,11 +91,11 @@ public class SessionService {
     }
 
 
-    private String newRefreshToken(UUID userId) {
+    private String newRefreshToken(UUID userId, UUID deviceId) {
         byte[] bytes = new byte[32]; // 256 bits aléatoires
         random.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        tokens.save(new RefreshToken(userId, hash(token), Instant.now().plus(Duration.ofDays(refreshDays))));
+        tokens.save(new RefreshToken(userId, deviceId, hash(token), Instant.now().plus(Duration.ofDays(refreshDays))));
         return token;
     }
 

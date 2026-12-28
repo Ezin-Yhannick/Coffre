@@ -1,13 +1,12 @@
 package com.example.mfa.device;
 
+import com.example.mfa.common.ApiException;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ResponseStatus;
 
-@ResponseStatus(HttpStatus.NOT_FOUND)
-public class DeviceNotFoundException extends RuntimeException {
+public class DeviceNotFoundException extends ApiException {
 
     public DeviceNotFoundException(UUID deviceId) {
-        super("Device not found: " + deviceId);
+        super(HttpStatus.NOT_FOUND, "DEVICE_NOT_FOUND", "Device not found: " + deviceId);
     }
 }

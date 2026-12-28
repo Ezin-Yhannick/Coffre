@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.mfa.common.GlobalExceptionHandler;
 import com.example.mfa.qr.CallerIdentity;
 import com.example.mfa.qr.CallerIdentityResolver;
 import com.example.mfa.qr.UnauthenticatedCallerException;
@@ -42,7 +43,9 @@ class AdminAuditControllerTest {
     @BeforeEach
     void setUp() {
         AdminAuditController controller = new AdminAuditController(callerIdentityResolver, auditService);
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
     }
 
     @Test
@@ -127,5 +130,15 @@ class AdminAuditControllerTest {
 
         verify(callerIdentityResolver, never()).resolveStepToken(any());
         verifyNoInteractions(auditService);
+    }
+
+    @Test
+    void listWhenUnauthenticatedReturnsJsonCode() throws Exception {
+        when(callerIdentityResolver.resolveAccessToken(any()))
+                .thenThrow(new UnauthenticatedCallerException("Missing token"));
+
+        mockMvc.perform(get("/api/admin/audit"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
     }
 }

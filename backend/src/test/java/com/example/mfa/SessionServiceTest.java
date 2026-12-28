@@ -93,6 +93,25 @@ class SessionServiceTest {
         assertTrue(store.get(sha256(s.refreshToken())).isRevoked());
     }
 
+    @Test
+    void createWithDeviceIdStoresDeviceIdInRefreshTokenAndAccessToken() {
+        UUID deviceId = UUID.randomUUID();
+        SessionTokens s = service.create(user, deviceId);
+
+        assertEquals(deviceId, JwtService.deviceIdOf(jwt.parse(s.accessToken())));
+        assertEquals(deviceId, store.get(sha256(s.refreshToken())).getDeviceId());
+    }
+
+    @Test
+    void refreshPreservesDeviceId() {
+        UUID deviceId = UUID.randomUUID();
+        SessionTokens first = service.create(user, deviceId);
+        SessionTokens second = service.refresh(first.refreshToken());
+
+        assertEquals(deviceId, JwtService.deviceIdOf(jwt.parse(second.accessToken())));
+        assertEquals(deviceId, store.get(sha256(second.refreshToken())).getDeviceId());
+    }
+
     private static String sha256(String token) {
         try {
             return HexFormat.of().formatHex(
