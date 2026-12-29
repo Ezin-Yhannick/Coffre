@@ -15,29 +15,83 @@ paths:
     post:
       summary: Créer un compte et envoyer l'OTP email
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               type: object
               required: [email, password, firstName, lastName, device]
               properties:
-                email: { type: string }
-                password: { type: string }
-                firstName: { type: string }
-                lastName: { type: string }
+                email: { type: string, format: email, maxLength: 255 }
+                password: { type: string, maxLength: 128 }
+                firstName: { type: string, maxLength: 100 }
+                lastName: { type: string, maxLength: 100 }
                 device: { $ref: "#/components/schemas/Device" }
+                deviceId: { type: string, format: uuid }
       responses:
-        "201": { description: "Compte créé. Renvoie un stepToken (étape OTP)." }
+        "201":
+          description: "Compte créé. Renvoie un stepToken (étape OTP, avec claim did) et deviceId."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StepResponse"
+        "400": { description: Mot de passe faible ou requête invalide }
+        "409": { description: Email déjà utilisé }
+        "429": { description: Limitation de débit atteinte }
   /auth/login:
     post:
       summary: Facteur 1 (email + mot de passe)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, device]
+              properties:
+                email: { type: string }
+                password: { type: string }
+                device: { $ref: "#/components/schemas/Device" }
+                deviceId: { type: string, format: uuid }
       responses:
-        "200": { description: "Renvoie stepToken (étape OTP). 401 identifiants invalides, 423 compte verrouillé." }
+        "200":
+          description: "Renvoie stepToken (étape OTP, avec claim did) et deviceId."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StepResponse"
+        "401": { description: Identifiants invalides }
+        "423": { description: Compte temporairement verrouillé }
+        "429": { description: OTP demandé trop tôt ou limitation de débit atteinte }
   /auth/otp/verify:
     post:
       summary: Facteur 2 (code email). Header Authorization = stepToken OTP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string }
       responses:
-        "200": { description: "Renvoie stepToken (étape QR). 400 code faux, 429 trop d'essais." }
+        "200":
+          description: >
+            Cache-Control no-store. À l'inscription (compte PENDING sans appareil de confiance),
+            marque l'appareil de confiance et renvoie directement une session avec 10 codes de secours.
+            Sinon, renvoie un stepToken pour l'étape QR (avec claim did) et deviceId.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/OtpSessionResponse"
+                  - $ref: "#/components/schemas/StepResponse"
+        "400": { description: Code incorrect ou expiré }
+        "401": { description: Jeton d'étape manquant, invalide ou appareil inconnu }
+        "403": { description: Mauvaise étape }
+        "423": { description: Compte temporairement verrouillé }
+        "429": { description: Trop d'essais }
   /auth/otp/resend:
     post:
       summary: Renvoyer le code (60 s minimum entre deux envois)
@@ -86,7 +140,8 @@ paths:
                   accessToken: { type: string }
                   refreshToken: { type: string }
         "401": { description: Code invalide ou déjà utilisé, ou jeton d'étape manquant/invalide }
-        "429": { description: Trop d'essais }
+        "423": { description: Compte temporairement verrouillé (ACCOUNT_LOCKED) }
+        "429": { description: Trop de codes faux (BACKUP_CODE_LOCKED) ou limitation de débit (RATE_LIMITED) }
   /auth/refresh:
     post:
       summary: Renouveler les jetons
@@ -224,9 +279,26 @@ components:
     Device:
       type: object
       properties:
-        brand: { type: string }
-        model: { type: string }
-        osVersion: { type: string }
+        brand: { type: string, maxLength: 100, nullable: true }
+        model: { type: string, maxLength: 100, nullable: true }
+        osVersion: { type: string, maxLength: 50, nullable: true }
+    StepResponse:
+      type: object
+      required: [stepToken, nextStep, deviceId]
+      properties:
+        stepToken: { type: string }
+        nextStep: { type: string, enum: [OTP, QR] }
+        deviceId: { type: string, format: uuid }
+    OtpSessionResponse:
+      type: object
+      required: [accessToken, refreshToken, backupCodes, deviceId]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        backupCodes:
+          type: array
+          items: { type: string }
+        deviceId: { type: string, format: uuid }
     DeviceResponse:
       type: object
       required: [id, trusted, current]

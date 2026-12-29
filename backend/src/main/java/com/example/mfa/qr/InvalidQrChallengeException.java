@@ -1,12 +1,11 @@
 package com.example.mfa.qr;
 
+import com.example.mfa.common.ApiException;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ResponseStatus;
 
-@ResponseStatus(HttpStatus.BAD_REQUEST)
-public class InvalidQrChallengeException extends RuntimeException {
+public class InvalidQrChallengeException extends ApiException {
 
     public InvalidQrChallengeException(String message) {
-        super(message);
+        super(HttpStatus.BAD_REQUEST, "INVALID_QR_CHALLENGE", message);
     }
 }

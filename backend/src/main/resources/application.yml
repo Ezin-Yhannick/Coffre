@@ -16,6 +16,8 @@ spring:
     port: ${MAIL_PORT:1025}
 
 app:
+  mail:
+    from: ${MAIL_FROM:no-reply@coffre.local}
   jwt:
     secret: ${JWT_SECRET:change-me-dev-only-at-least-32-characters-long}
     access-minutes: 15
@@ -27,6 +29,9 @@ app:
     resend-seconds: 60
   qr:
     ttl-seconds: 60
+  rate-limit:
+    max-requests: 10
+    window-seconds: 60
 
 management:
   endpoints:

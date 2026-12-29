@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.mfa.common.GlobalExceptionHandler;
 import com.example.mfa.qr.CallerIdentity;
 import com.example.mfa.qr.CallerIdentityResolver;
 import com.example.mfa.qr.UnauthenticatedCallerException;
@@ -42,7 +43,9 @@ class DeviceControllerTest {
     @BeforeEach
     void setUp() {
         DeviceController controller = new DeviceController(callerIdentityResolver, deviceService);
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
     }
 
     @Test
@@ -171,5 +174,25 @@ class DeviceControllerTest {
         verify(callerIdentityResolver, times(2)).resolveAccessToken(any());
         verify(callerIdentityResolver, never()).resolveStepToken(any());
         verifyNoInteractions(deviceService);
+    }
+
+    @Test
+    void deleteWhenDeviceNotFoundReturnsJsonCode() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID callerDeviceId = UUID.randomUUID();
+        UUID missingDeviceId = UUID.randomUUID();
+
+        when(callerIdentityResolver.resolveAccessToken(any())).thenReturn(new CallerIdentity(userId, callerDeviceId));
+        doThrow(new DeviceNotFoundException(missingDeviceId))
+                .when(deviceService)
+                .remove(userId, missingDeviceId, "192.0.2.10");
+
+        mockMvc.perform(delete("/api/me/devices/{id}", missingDeviceId)
+                .with(request -> {
+                    request.setRemoteAddr("192.0.2.10");
+                    return request;
+                }))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("DEVICE_NOT_FOUND"));
     }
 }

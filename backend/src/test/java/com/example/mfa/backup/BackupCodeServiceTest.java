@@ -14,6 +14,8 @@ import static org.mockito.Mockito.when;
 
 import com.example.mfa.audit.AuditEvent;
 import com.example.mfa.audit.AuditService;
+import com.example.mfa.common.ApiException;
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -26,6 +28,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
@@ -226,5 +229,39 @@ class BackupCodeServiceTest {
 
         assertThat(backupCodeService.remaining(userId)).isEqualTo(7L);
         verify(backupCodeRepository).countByUserIdAndUsedFalse(userId);
+    }
+
+    @Test
+    void consumeThrows429BackupCodeLockedAt5FailuresInLast15MinutesWithoutCheckingOrConsuming() {
+        UUID userId = UUID.randomUUID();
+        UUID deviceId = UUID.randomUUID();
+        when(auditService.countRecent(eq(userId), eq(AuditEvent.BACKUP_CODE_FAILED), any(Instant.class)))
+                .thenReturn(5L);
+
+        assertThatThrownBy(() -> backupCodeService.consume(userId, deviceId, "ABCD-EFGH-2345", "192.0.2.10"))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> {
+                    ApiException api = (ApiException) ex;
+                    assertThat(api.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+                    assertThat(api.getCode()).isEqualTo("BACKUP_CODE_LOCKED");
+                });
+
+        verifyNoInteractions(backupCodeRepository);
+        verify(auditService, never()).log(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void consumeAllowsAttemptWhenFewerThan5FailuresInLast15Minutes() {
+        UUID userId = UUID.randomUUID();
+        UUID deviceId = UUID.randomUUID();
+        String hash = new BCryptPasswordEncoder(TEST_STRENGTH).encode("ABCDEFGH2345");
+        BackupCode entity = new BackupCode(userId, hash);
+
+        when(auditService.countRecent(eq(userId), eq(AuditEvent.BACKUP_CODE_FAILED), any(Instant.class)))
+                .thenReturn(4L);
+        when(backupCodeRepository.findByUserIdAndUsedFalse(userId)).thenReturn(List.of(entity));
+        when(backupCodeRepository.markUsedIfUnused(entity.getId())).thenReturn(1);
+
+        assertThat(backupCodeService.consume(userId, deviceId, "ABCD-EFGH-2345", "192.0.2.10")).isTrue();
     }
 }

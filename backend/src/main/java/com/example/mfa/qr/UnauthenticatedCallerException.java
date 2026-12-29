@@ -1,12 +1,11 @@
 package com.example.mfa.qr;
 
+import com.example.mfa.common.ApiException;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ResponseStatus;
 
-@ResponseStatus(HttpStatus.UNAUTHORIZED)
-public class UnauthenticatedCallerException extends RuntimeException {
+public class UnauthenticatedCallerException extends ApiException {
 
     public UnauthenticatedCallerException(String message) {
-        super(message);
+        super(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", message);
     }
 }
