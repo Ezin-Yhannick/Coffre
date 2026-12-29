@@ -1,5 +1,6 @@
 package com.example.mfa.audit;
 
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -21,6 +22,14 @@ public class AuditService {
         Objects.requireNonNull(event, "event must not be null");
         AuditLog entry = new AuditLog(userId, deviceId, event, ip, details);
         auditLogRepository.save(entry);
+    }
+
+    @Transactional(readOnly = true)
+    public long countRecent(UUID userId, AuditEvent event, Instant since) {
+        Objects.requireNonNull(userId, "userId must not be null");
+        Objects.requireNonNull(event, "event must not be null");
+        Objects.requireNonNull(since, "since must not be null");
+        return auditLogRepository.countByUserIdAndEventAndCreatedAtAfter(userId, event, since);
     }
 
     @Transactional(readOnly = true)

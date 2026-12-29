@@ -1,5 +1,7 @@
 package com.example.mfa.user;
 
+import com.example.mfa.auth.JwtService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -29,8 +31,10 @@ public class UserController {
 
     @PutMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChangePasswordRequest req) {
-        users.changePassword(userId(jwt), req);
+    public void changePassword(@AuthenticationPrincipal Jwt jwt,
+                               @Valid @RequestBody ChangePasswordRequest req,
+                               HttpServletRequest request) {
+        users.changePassword(userId(jwt), JwtService.deviceIdOf(jwt.getClaims()), req, request.getRemoteAddr());
     }
 
     /** L'identité vient du jeton d'accès vérifié par Spring Security, jamais de la requête. */

@@ -4,12 +4,12 @@ Liste des points à reprendre plus tard. Cocher quand c'est fait.
 
 ## Décisions de conception
 
-- [ ] **Inscription : premier appareil de confiance** (décidé le 2026-12-09)
+- [x] **Inscription : premier appareil de confiance** (décidé le 2026-12-09, backend et `docs/api-contract.yaml` faits au lot 6c ; reste l'application mobile)
   - À l'inscription, après le code OTP (qui prouve que l'email appartient à l'utilisateur), le premier appareil devient automatiquement un appareil de confiance et l'utilisateur reçoit directement sa session. Pas d'étape QR pour ce tout premier appareil.
   - Aux connexions suivantes, depuis un nouvel appareil, les trois facteurs s'appliquent : mot de passe, OTP, puis QR approuvé par un appareil de confiance.
   - Si l'utilisateur perd son appareil de confiance, il passe par les codes de secours (table `backup_codes`, migration V4).
-  - À faire : Majuste fournit un `DeviceService` (enregistrement d'un appareil de confiance, table `devices`). Yannick adapte `AuthService.verifyOtp` : compte `PENDING` sans appareil de confiance donne enregistrement de l'appareil puis `SessionService.create(user)`, sinon jeton d'étape `QR`.
-  - Le contrat d'API (`docs/api-contract.yaml`) et l'application mobile devront refléter ce cas (la réponse de `/otp/verify` peut contenir une session au lieu d'un jeton d'étape).
+  - Fait côté backend (`AuthService.register`/`login`/`verifyOtp`, `DeviceService`, `BackupCodeService`).
+  - `docs/api-contract.yaml` mis à jour ; l'application mobile devra refléter ce cas (la réponse de `/otp/verify` peut contenir une session au lieu d'un jeton d'étape).
 
 ## Sécurité et robustesse
 
@@ -32,5 +32,5 @@ Liste des points à reprendre plus tard. Cocher quand c'est fait.
 
 ## Intégration avec l'équipe
 
-- [ ] **Majuste** : `POST /api/auth/qr/approve` (authentifié par jeton d'accès) doit appeler `SessionService.create(user)` pour la session de l'appareil qui se connecte.
+- [x] **Majuste** : `POST /api/auth/qr/approve` (authentifié par jeton d'accès) déclenche l'émission de session via `QrWebSocketHandler` -> `SessionQrTokenIssuer.issueFor` (`REQUIRES_NEW`) -> `SessionService.create(user, deviceId)`.
 - [ ] **Mélina et Pédro** : après `/refresh`, remplacer les deux jetons ; après `PUT /api/me/password` (204), effacer les jetons et revenir à l'écran de connexion ; le champ téléphone vaut `null`, pas `""` ; `API_URL` doit pointer vers le bon port.

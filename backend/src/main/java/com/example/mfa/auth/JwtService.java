@@ -7,6 +7,7 @@ import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
+import java.util.Map;
 import java.util.UUID;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
@@ -68,7 +69,7 @@ public class JwtService {
     }
 
     /** Extrait l'identifiant d'appareil ("did") ou renvoie null s'il est absent ou invalide. */
-    public static UUID deviceIdOf(Claims claims) {
+    public static UUID deviceIdOf(Map<String, ?> claims) {
         if (claims == null) {
             return null;
         }

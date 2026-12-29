@@ -1,8 +1,11 @@
 package com.example.mfa.auth;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -24,20 +27,25 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public StepResponse register(@Valid @RequestBody RegisterRequest req) {
-        return auth.register(req);
+    public StepResponse register(@Valid @RequestBody RegisterRequest req, HttpServletRequest httpRequest) {
+        return auth.register(req, httpRequest.getRemoteAddr());
     }
 
     @PostMapping("/login")
-    public StepResponse login(@Valid @RequestBody LoginRequest req) {
-        return auth.login(req);
+    public StepResponse login(@Valid @RequestBody LoginRequest req, HttpServletRequest httpRequest) {
+        return auth.login(req, httpRequest.getRemoteAddr());
     }
 
     /** Facteur 2. L'utilisateur est identifié par le jeton d'étape (posé par StepTokenFilter), pas par le corps. */
     @PostMapping("/otp/verify")
-    public StepResponse verifyOtp(@RequestAttribute(StepTokenFilter.USER_ID_ATTRIBUTE) UUID userId,
-                                  @Valid @RequestBody OtpRequest request) {
-        return auth.verifyOtp(userId, request.code());
+    public ResponseEntity<StepResponse> verifyOtp(
+            @RequestAttribute(StepTokenFilter.USER_ID_ATTRIBUTE) UUID userId,
+            @RequestAttribute(name = StepTokenFilter.DEVICE_ID_ATTRIBUTE, required = false) UUID deviceId,
+            @Valid @RequestBody OtpRequest request,
+            HttpServletRequest httpRequest) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(auth.verifyOtp(userId, deviceId, request.code(), httpRequest.getRemoteAddr()));
     }
 
     @PostMapping("/otp/resend")

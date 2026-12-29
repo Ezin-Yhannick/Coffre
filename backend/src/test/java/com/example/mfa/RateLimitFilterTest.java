@@ -56,4 +56,35 @@ class RateLimitFilterTest {
             assertEquals(200, call(filter, "1.1.1.1", "/api/health", chain).getStatus());
         }
     }
+
+    @Test
+    void encodedPathSharesRateLimitBucketWithDecodedRoute() throws Exception {
+        RateLimitFilter filter = new RateLimitFilter(2, 60);
+        FilterChain chain = mock(FilterChain.class);
+
+        assertEquals(200, call(filter, "1.1.1.1", "/api/auth/login", chain).getStatus());
+        assertEquals(200, call(filter, "1.1.1.1", "/api/auth/%6Cogin", chain).getStatus());
+        assertEquals(429, call(filter, "1.1.1.1", "/api/auth/%6Cogin", chain).getStatus());
+        verify(chain, times(2)).doFilter(any(), any());
+    }
+
+    @Test
+    void backupCodeQrAndWsQrRoutesAreRateLimited() throws Exception {
+        String[] routes = {
+            "/api/auth/backup-code/verify",
+            "/api/auth/qr/challenge",
+            "/api/auth/qr/approve",
+            "/ws/qr"
+        };
+        for (String route : routes) {
+            RateLimitFilter filter = new RateLimitFilter(2, 60);
+            FilterChain chain = mock(FilterChain.class);
+
+            assertEquals(200, call(filter, "1.1.1.1", route, chain).getStatus());
+            assertEquals(200, call(filter, "1.1.1.1", route, chain).getStatus());
+            MockHttpServletResponse blocked = call(filter, "1.1.1.1", route, chain);
+            assertEquals(429, blocked.getStatus(), "Expected 429 on " + route);
+            verify(chain, times(2)).doFilter(any(), any());
+        }
+    }
 }

@@ -2,7 +2,10 @@ package com.example.mfa.backup;
 
 import com.example.mfa.audit.AuditEvent;
 import com.example.mfa.audit.AuditService;
+import com.example.mfa.common.ApiException;
 import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -11,6 +14,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +27,8 @@ public class BackupCodeService {
     static final int GROUP_LENGTH = 4;
     static final int GROUP_COUNT = 3;
     static final int CODE_LENGTH = GROUP_LENGTH * GROUP_COUNT;
+    static final int MAX_FAILED_ATTEMPTS = 5;
+    static final Duration LOCK_WINDOW = Duration.ofMinutes(15);
     private static final int MIN_BCRYPT_STRENGTH = 4;
     private static final int MAX_BCRYPT_STRENGTH = 15;
 
@@ -89,9 +95,16 @@ public class BackupCodeService {
         return normalized;
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public boolean consume(UUID userId, UUID deviceId, String code, String ip) {
         Objects.requireNonNull(userId, "userId must not be null");
+
+        long recentFailures = auditService.countRecent(
+                userId, AuditEvent.BACKUP_CODE_FAILED, Instant.now().minus(LOCK_WINDOW));
+        if (recentFailures >= MAX_FAILED_ATTEMPTS) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "BACKUP_CODE_LOCKED",
+                    "Trop de tentatives. Réessayez plus tard.");
+        }
 
         String normalized = normalize(code);
         if (normalized == null) {

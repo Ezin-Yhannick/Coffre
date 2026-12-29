@@ -1,5 +1,7 @@
 package com.example.mfa.user;
 
+import com.example.mfa.audit.AuditEvent;
+import com.example.mfa.audit.AuditService;
 import com.example.mfa.auth.SessionService;
 import com.example.mfa.common.ApiException;
 import org.springframework.http.HttpStatus;
@@ -15,11 +17,13 @@ public class UserService {
     private final UserRepository users;
     private final PasswordEncoder encoder;
     private final SessionService sessions;
+    private final AuditService audit;
 
-    public UserService(UserRepository users, PasswordEncoder encoder, SessionService sessions){
+    public UserService(UserRepository users, PasswordEncoder encoder, SessionService sessions, AuditService audit) {
         this.users = users;
         this.encoder = encoder;
         this.sessions = sessions;
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -38,7 +42,7 @@ public class UserService {
 
     /** Change le mot de passe, puis coupe toutes les sessions : il faudra se reconnecter partout. */
     @Transactional
-    public void changePassword(UUID userId, ChangePasswordRequest req) {
+    public void changePassword(UUID userId, UUID deviceId, ChangePasswordRequest req, String ip) {
         User user = load(userId);
 
         if (user.getPasswordHash() == null) {
@@ -58,6 +62,7 @@ public class UserService {
         user.setPasswordHash(encoder.encode(req.newPassword()));
         users.save(user);
         sessions.logoutAll(userId);
+        audit.log(userId, deviceId, AuditEvent.PASSWORD_CHANGED, ip, null);
     }
 
     private User load(UUID userId){

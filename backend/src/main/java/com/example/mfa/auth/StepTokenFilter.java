@@ -11,12 +11,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 @Component
 public class StepTokenFilter extends OncePerRequestFilter {
 
     public static final String USER_ID_ATTRIBUTE = "stepUserId";
     public static final String DEVICE_ID_ATTRIBUTE = "stepDeviceId";
+    private static final UrlPathHelper URL_PATH_HELPER = new UrlPathHelper();
 
     private final JwtService jwt;
 
@@ -25,12 +27,15 @@ public class StepTokenFilter extends OncePerRequestFilter {
     }
 
     public static Step requiredStep(String path) {
+        if (path == null) {
+            return null;
+        }
         if (path.startsWith("/api/auth/otp/")) {
             return Step.OTP;
         }
         if (path.startsWith("/api/auth/qr/challenge")
                 || path.startsWith("/api/auth/qr/status")
-                || path.startsWith("/ws/qr")
+                || "/ws/qr".equals(path)
                 || path.startsWith("/api/auth/backup-code/")) {
             return Step.QR;
         }
@@ -39,7 +44,7 @@ public class StepTokenFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return requiredStep(request.getRequestURI()) == null;
+        return requiredStep(URL_PATH_HELPER.getPathWithinApplication(request)) == null;
     }
 
     @Override
@@ -61,7 +66,8 @@ public class StepTokenFilter extends OncePerRequestFilter {
         }
 
         boolean isStepToken = "step".equals(claims.get("typ", String.class));
-        boolean rightStep = requiredStep(request.getRequestURI()).name().equals(claims.get("step", String.class));
+        String path = URL_PATH_HELPER.getPathWithinApplication(request);
+        boolean rightStep = requiredStep(path).name().equals(claims.get("step", String.class));
         if (!isStepToken || !rightStep) {
             reject(response, 403, "WRONG_STEP", "Ce jeton ne permet pas cette étape.");
             return;

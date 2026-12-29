@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.mfa.common.ApiException;
 import com.example.mfa.common.GlobalExceptionHandler;
 import com.example.mfa.device.Device;
 import com.example.mfa.device.DeviceService;
@@ -20,14 +21,20 @@ import com.example.mfa.qr.CallerIdentityResolver;
 import com.example.mfa.qr.QrTokenIssuer;
 import com.example.mfa.qr.TokenPair;
 import com.example.mfa.qr.UnauthenticatedCallerException;
+import com.example.mfa.user.User;
+import com.example.mfa.user.UserRepository;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -47,12 +54,15 @@ class BackupCodeControllerTest {
     @Mock
     private DeviceService deviceService;
 
+    @Mock
+    private UserRepository userRepository;
+
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         BackupCodeController controller = new BackupCodeController(
-                callerIdentityResolver, backupCodeService, tokenIssuer, deviceService);
+                callerIdentityResolver, backupCodeService, tokenIssuer, deviceService, userRepository);
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
@@ -64,6 +74,7 @@ class BackupCodeControllerTest {
         UUID userId = UUID.randomUUID();
         UUID deviceId = UUID.randomUUID();
         when(callerIdentityResolver.resolveStepToken(any())).thenReturn(new CallerIdentity(userId, deviceId));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(unlockedUser(userId)));
         when(deviceService.listForUser(userId)).thenReturn(List.of(ownedDevice(userId, deviceId)));
         when(backupCodeService.consume(userId, deviceId, "ABCD-EFGH-2345", "192.0.2.10")).thenReturn(true);
         when(tokenIssuer.issueFor(userId, deviceId)).thenReturn(new TokenPair("access-jwt", "refresh-jwt"));
@@ -95,6 +106,7 @@ class BackupCodeControllerTest {
         UUID otherOwnedDeviceId = UUID.randomUUID();
         when(callerIdentityResolver.resolveStepToken(any()))
                 .thenReturn(new CallerIdentity(userId, foreignDeviceId));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(unlockedUser(userId)));
         when(deviceService.listForUser(userId))
                 .thenReturn(List.of(ownedDevice(userId, otherOwnedDeviceId)));
 
@@ -120,6 +132,7 @@ class BackupCodeControllerTest {
         UUID userId = UUID.randomUUID();
         UUID deviceId = UUID.randomUUID();
         when(callerIdentityResolver.resolveStepToken(any())).thenReturn(new CallerIdentity(userId, deviceId));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(unlockedUser(userId)));
         when(deviceService.listForUser(userId)).thenReturn(List.of(ownedDevice(userId, deviceId)));
         when(backupCodeService.consume(userId, deviceId, "WRONG-CODE-0000", "192.0.2.10")).thenReturn(false);
 
@@ -270,6 +283,7 @@ class BackupCodeControllerTest {
         UUID userId = UUID.randomUUID();
         UUID deviceId = UUID.randomUUID();
         when(callerIdentityResolver.resolveStepToken(any())).thenReturn(new CallerIdentity(userId, deviceId));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(unlockedUser(userId)));
         when(deviceService.listForUser(userId)).thenReturn(List.of(ownedDevice(userId, deviceId)));
         when(backupCodeService.consume(userId, deviceId, "WRONG-CODE-0000", "192.0.2.10")).thenReturn(false);
 
@@ -285,6 +299,52 @@ class BackupCodeControllerTest {
     }
 
     @Test
+    void verifyWhenAccountIsLockedReturns423BeforeConsumingCode() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID deviceId = UUID.randomUUID();
+        User lockedUser = unlockedUser(userId);
+        lockedUser.setLockedUntil(Instant.now().plusSeconds(300));
+        when(callerIdentityResolver.resolveStepToken(any())).thenReturn(new CallerIdentity(userId, deviceId));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(lockedUser));
+
+        mockMvc.perform(post("/api/auth/backup-code/verify")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"ABCD-EFGH-2345\"}")
+                .with(request -> {
+                    request.setRemoteAddr("192.0.2.10");
+                    return request;
+                }))
+                .andExpect(status().isLocked())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_LOCKED"));
+
+        verifyNoInteractions(backupCodeService, tokenIssuer);
+    }
+
+    @Test
+    void verifyWhenBackupCodeLockedReturns429AndDoesNotIssueTokens() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID deviceId = UUID.randomUUID();
+        when(callerIdentityResolver.resolveStepToken(any())).thenReturn(new CallerIdentity(userId, deviceId));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(unlockedUser(userId)));
+        when(deviceService.listForUser(userId)).thenReturn(List.of(ownedDevice(userId, deviceId)));
+        when(backupCodeService.consume(userId, deviceId, "ABCD-EFGH-2345", "192.0.2.10"))
+                .thenThrow(new ApiException(HttpStatus.TOO_MANY_REQUESTS, "BACKUP_CODE_LOCKED",
+                        "Trop de tentatives. Réessayez plus tard."));
+
+        mockMvc.perform(post("/api/auth/backup-code/verify")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"ABCD-EFGH-2345\"}")
+                .with(request -> {
+                    request.setRemoteAddr("192.0.2.10");
+                    return request;
+                }))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("BACKUP_CODE_LOCKED"));
+
+        verifyNoInteractions(tokenIssuer);
+    }
+
+    @Test
     void regenerateFromUntrustedDeviceReturnsJsonCode() throws Exception {
         UUID userId = UUID.randomUUID();
         UUID deviceId = UUID.randomUUID();
@@ -294,6 +354,12 @@ class BackupCodeControllerTest {
         mockMvc.perform(post("/api/me/backup-codes/regenerate"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("UNTRUSTED_DEVICE"));
+    }
+
+    private static User unlockedUser(UUID userId) {
+        User user = new User("a@b.com", "Koffi", "Adjovi", "hash");
+        ReflectionTestUtils.setField(user, "id", userId);
+        return user;
     }
 
     private static Device ownedDevice(UUID userId, UUID deviceId) {

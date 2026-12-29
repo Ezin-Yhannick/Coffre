@@ -38,7 +38,7 @@ public class OtpService {
     }
 
     /** Génère un nouveau code, l'enregistre (haché) et l'envoie par email. */
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public void sendCode(User user) {
         otps.findFirstByUserIdOrderByCreatedAtDesc(user.getId()).ifPresent(last -> {
             if (last.getCreatedAt().plus(Duration.ofSeconds(resendSeconds)).isAfter(Instant.now())) {

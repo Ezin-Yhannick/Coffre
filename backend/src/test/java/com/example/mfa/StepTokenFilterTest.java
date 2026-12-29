@@ -82,4 +82,36 @@ class StepTokenFilterTest {
         assertNull(req.getAttribute(StepTokenFilter.DEVICE_ID_ATTRIBUTE));
         verify(chain).doFilter(req, res);
     }
+
+    @Test
+    void wsQrMatchesStrictlyAndRejectsSubpathsFromStepFilter() {
+        assertEquals(Step.QR, StepTokenFilter.requiredStep("/ws/qr"));
+        assertNull(StepTokenFilter.requiredStep("/ws/qr/extra"));
+        assertNull(StepTokenFilter.requiredStep("/ws/qr-other"));
+    }
+
+    @Test
+    void encodedStepRoutesAreFilteredUsingDecodedPath() throws Exception {
+        UUID userId = UUID.randomUUID();
+        String otpToken = jwt.issueStepToken(userId, UUID.randomUUID(), Step.OTP);
+
+        MockHttpServletRequest encodedQrReq = new MockHttpServletRequest("POST", "/api/auth/backup-code/%76erify");
+        encodedQrReq.setRequestURI("/api/auth/backup-code/%76erify");
+        encodedQrReq.addHeader("Authorization", "Bearer " + otpToken);
+        MockHttpServletResponse encodedQrRes = new MockHttpServletResponse();
+        FilterChain qrChain = mock(FilterChain.class);
+
+        filter.doFilter(encodedQrReq, encodedQrRes, qrChain);
+        assertEquals(403, encodedQrRes.getStatus());
+        verifyNoInteractions(qrChain);
+
+        MockHttpServletRequest encodedWsReq = new MockHttpServletRequest("GET", "/ws/%71r");
+        encodedWsReq.setRequestURI("/ws/%71r");
+        MockHttpServletResponse encodedWsRes = new MockHttpServletResponse();
+        FilterChain wsChain = mock(FilterChain.class);
+
+        filter.doFilter(encodedWsReq, encodedWsRes, wsChain);
+        assertEquals(401, encodedWsRes.getStatus());
+        verifyNoInteractions(wsChain);
+    }
 }

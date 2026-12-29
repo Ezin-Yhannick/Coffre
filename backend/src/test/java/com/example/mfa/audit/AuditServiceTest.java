@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -134,5 +135,19 @@ class AuditServiceTest {
         assertThat(result).isSameAs(expected);
         verify(auditLogRepository).findByUserIdAndEventOrderByCreatedAtDesc(userId, AuditEvent.DEVICE_TRUSTED, pageable);
         org.mockito.Mockito.verifyNoMoreInteractions(auditLogRepository);
+    }
+
+    @Test
+    void countRecentDelegatesToRepository() {
+        UUID userId = UUID.randomUUID();
+        Instant since = Instant.parse("2026-12-28T10:00:00Z");
+        when(auditLogRepository.countByUserIdAndEventAndCreatedAtAfter(
+                userId, AuditEvent.BACKUP_CODE_FAILED, since)).thenReturn(5L);
+
+        long count = auditService.countRecent(userId, AuditEvent.BACKUP_CODE_FAILED, since);
+
+        assertThat(count).isEqualTo(5L);
+        verify(auditLogRepository).countByUserIdAndEventAndCreatedAtAfter(
+                userId, AuditEvent.BACKUP_CODE_FAILED, since);
     }
 }

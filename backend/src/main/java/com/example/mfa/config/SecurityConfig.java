@@ -30,11 +30,13 @@ import org.springframework.security.oauth2.server.resource.web.DefaultBearerToke
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 @Configuration
 public class SecurityConfig {
 
     private static final DefaultBearerTokenResolver DEFAULT_RESOLVER = new DefaultBearerTokenResolver();
+    private static final UrlPathHelper URL_PATH_HELPER = new UrlPathHelper();
 
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, StepTokenFilter stepTokenFilter, RateLimitFilter rateLimitFilter) throws Exception {
@@ -61,8 +63,8 @@ public class SecurityConfig {
     }
 
     /** Sur les routes d'étapes, le jeton d'étape n'est pas un jeton d'accès : on le laisse à StepTokenFilter. */
-    private String resolveBearerToken(HttpServletRequest request) {
-        if (StepTokenFilter.requiredStep(request.getRequestURI()) != null) {
+    String resolveBearerToken(HttpServletRequest request) {
+        if (StepTokenFilter.requiredStep(URL_PATH_HELPER.getPathWithinApplication(request)) != null) {
             return null;
         }
         return DEFAULT_RESOLVER.resolve(request);

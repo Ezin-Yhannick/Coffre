@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
@@ -21,8 +22,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "/api/auth/register",
             "/api/auth/otp/",
             "/api/auth/refresh",
+            "/api/auth/backup-code/",
+            "/api/auth/qr/",
+            "/ws/qr",
             "/api/me/password");
 
+    private static final UrlPathHelper URL_PATH_HELPER = new UrlPathHelper();
     private static final int CLEANUP_THRESHOLD = 10_000;
 
     private record Window(long startMs, int count) {}
@@ -38,6 +43,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private static String limitedPrefix(String path) {
+        if (path == null) {
+            return null;
+        }
         for (String prefix : LIMITED_PREFIXES) {
             if (path.startsWith(prefix)) {
                 return prefix;
@@ -48,7 +56,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return limitedPrefix(request.getRequestURI()) == null;
+        return limitedPrefix(URL_PATH_HELPER.getPathWithinApplication(request)) == null;
     }
 
     @Override
@@ -61,7 +69,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
 
         // getRemoteAddr et non X-Forwarded-For : cet en-tête peut être falsifié par le client.
-        String key = request.getRemoteAddr() + "|" + limitedPrefix(request.getRequestURI());
+        String path = URL_PATH_HELPER.getPathWithinApplication(request);
+        String key = request.getRemoteAddr() + "|" + limitedPrefix(path);
         Window window = windows.compute(key, (k, old) ->
                 (old == null || now - old.startMs() >= windowMs) ? new Window(now, 1) : new Window(old.startMs(), old.count() + 1));
 
